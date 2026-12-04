@@ -1,0 +1,40 @@
+[theme]
+base = "light"
+# Warm paper, forest green, serif display: in the spirit of an editorial venture-firm site.
+primaryColor = "#0F5A44"
+backgroundColor = "#FBF7F0"
+secondaryBackgroundColor = "#F1EBDF"
+textColor = "#14201A"
+borderColor = "#E2D9C8"
+showWidgetBorder = true
+linkColor = "#0F5A44"
+linkUnderline = false
+font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap, serif"
+headingFontWeights = [400, 500, 500, 600, 600, 600]
+headingFontSizes = ["2.9rem", "1.75rem", "1.4rem", "1.1rem", "1rem", "0.95rem"]
+baseFontSize = 15
+baseRadius = "0.7rem"
+buttonRadius = "full"
+dataframeHeaderBackgroundColor = "#F1EBDF"
+dataframeBorderColor = "#E8E0D0"
+blueColor = "#2D5F8A"
+violetColor = "#6A4C93"
+orangeColor = "#B7862B"
+greenColor = "#0F5A44"
+redColor = "#A8473A"
+grayColor = "#6E6A60"
+
+[theme.sidebar]
+backgroundColor = "#0B2E24"
+secondaryBackgroundColor = "#123D30"
+textColor = "#EDE6D6"
+primaryColor = "#E9C46A"
+borderColor = "#1E4A3C"
+linkColor = "#E9C46A"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

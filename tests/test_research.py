@@ -1,181 +1,256 @@
-"""Offline mock tests only. These fixtures are not live research findings."""
-import copy
-import json
-import os
-import socket
-import tempfile
-import unittest
-from pathlib import Path
-from unittest.mock import patch, Mock
-import requests
-from catalog import Catalog, HEADINGS
-from profiles import Profiles
-from storage import Store
-from research import ResearchQueue
-from research_provider import Limits, ResearchError, OpenAIResearch, public_url
-from research_worker import worker_lock, recover_if_idle
-from test_profiles import criterion, response
+"""Research execution controls and review. No network: providers are fakes, and
+the Anthropic provider is driven by a fake client shaped like SDK responses."""
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from scoutai import db, providers, repo, research
+from scoutai.providers import AnthropicProvider, ProviderError, ProviderResult
+
+SRC = "https://news.example/acme-seed"
 
 
-def fixture(host='startup.example'):
-    website='https://'+host
-    claim=dict(text='Unknown',label='Analyst interpretation',sources=[],basis='')
-    result=dict(identity=dict(domain=host,confirmed=True,rationale='Mock company domain and product match',sources=[website]),
-        sources=[dict(url=website,published_on='',origin='Company',evidence_quote='Mock: a software product')],
-        facts=[dict(section='Product',claim=dict(text='Mock product statement',label='Company claim',sources=[website],basis=''))],
-        analysis={h:copy.deepcopy(claim) for h in HEADINGS},
-        proposals=[dict(field='description',value='Mock proposed description',sources=[website],reason='Mock evidence')],conflicts=[],profile_suggestions=[])
-    result['analysis'][HEADINGS[1]]=dict(text='Mock product analysis',label='Company claim',sources=[website],basis='')
-    return dict(result=result,citations=[website],model='mock-model-not-live')
+class FakeProvider:
+    name = "fake"
+    model = "fake-model"
 
-class QueueTests(unittest.TestCase):
-    def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.store=Store(Path(self.temp.name)/'jobs.db')
-        self.sid=self.store.save(dict(name='Mock startup',website='https://startup.example',stage='Unknown',status='New',description='Keep existing facts'))
-        self.profiles=Profiles(self.store)
-        self.pid=self.profiles.save('Preserve profile',[criterion()])
-        self.profiles.assess(self.pid,self.sid,1,{'sector':response('Meets')})
-        self.original=self.store.list()
-        self.q=ResearchQueue(self.store)
-        self.dns=patch('research.public_url',side_effect=lambda u:u)
-        self.dns.start();self.addCleanup(self.dns.stop)
-        self.provider=Mock()
-        self.provider.run.return_value=fixture()
-        self.factory=Mock(return_value=self.provider)
+    def __init__(self, data=None, exc=None, partial=False, retrieved=None):
+        self.calls = 0
+        self.prompts = []
+        self.data = data if data is not None else {
+            "summary": "ok",
+            "fields": [
+                {"field": "total_raised", "value": "$2M", "claim_type": "sourced_fact", "source_urls": [SRC],
+                 "evidence_quote": "raised $2M"},
+                {"field": "revenue", "value": "$500k ARR", "claim_type": "ai_interpretation", "source_urls": [],
+                 "evidence_quote": ""},
+                {"field": "customers", "value": "40 customers", "claim_type": "sourced_fact",
+                 "source_urls": ["https://invented.example/x"], "evidence_quote": ""},
+                {"field": "sector", "value": "Fintech", "claim_type": "ai_interpretation", "source_urls": [],
+                 "evidence_quote": ""},
+            ],
+            "founders": [{"name": "Zeynep Arslan", "role": "CEO", "education": "MIT PhD", "experience": "ex-Google",
+                          "profile_url": "", "claim_type": "sourced_fact", "source_urls": []}],
+            "signals": [{"kind": "risk", "text": "Crowded market", "claim_type": "ai_interpretation",
+                         "source_urls": []}],
+            "unknowns": ["revenue"],
+            "open_questions": ["Who pays?"],
+        }
+        self.exc = exc
+        self.partial = partial
+        self.retrieved = retrieved if retrieved is not None else {SRC}
 
-    def test_complete_job_sources_draft_preservation_and_retry_idempotence(self):
-        job_id=self.q.enqueue([self.sid])[0]
-        self.assertEqual(self.q.enqueue([self.sid]),[job_id])
-        self.q.process_one(self.factory)
-        job=self.q.jobs()[0]
-        self.assertEqual(job['status'],'Completed')
-        self.assertEqual(self.store.list(),self.original)
-        self.assertEqual(self.profiles.state(self.pid,self.sid),'Meets required criteria')
-        self.assertEqual(self.q.cat.analyses(self.sid,reader=True),[])
-        analysis=self.q.cat.analyses(self.sid)[0]
-        self.assertEqual(analysis['status'],'Draft')
-        self.assertEqual(self.q.cat.sources(self.sid)[0]['published_on'],None)
-        self.assertEqual(analysis['content'][HEADINGS[2]]['text'],'Unknown')
-        self.q.retry(job_id)
-        self.assertFalse(self.q.process_one(self.factory))
-        self.assertEqual(len(self.q.cat.analyses(self.sid)),1)
-        self.assertEqual(self.q.enqueue([self.sid]),[job_id])
-        self.provider.run.assert_called_once()
-        # Publication/editing preserves provenance without exposing profile suggestions in Reader.
-        self.q.cat.publish(self.sid,analysis['id'])
-        derived=self.q.cat.analysis(self.sid,'Human revised', '2026-10-31',analysis['content'],analysis['id'])
-        metadata=self.q.cat.rows('SELECT * FROM ai_analysis_metadata WHERE analysis_id=?',(derived,))
-        self.assertEqual(metadata[0]['model'],'mock-model-not-live')
+    def available(self):
+        return True, "ok"
 
-    def test_failures_do_not_stop_next_company_and_restart_recovery(self):
-        second=self.store.save(dict(name='Next',website='https://next.example',stage='Unknown',status='New'))
-        ids=self.q.enqueue([self.sid,second])
-        self.provider.run.side_effect=[ResearchError('Mock timeout'),fixture('next.example')]
-        self.assertTrue(self.q.process_one(self.factory)); self.assertTrue(self.q.process_one(self.factory))
-        statuses={j['id']:j['status'] for j in self.q.jobs()}
-        self.assertEqual(statuses,{ids[0]:'Failed',ids[1]:'Completed'})
-        self.q.retry(ids[0]); self.q.claim()
-        with worker_lock(self.store.path) as acquired:
-            self.assertTrue(acquired)
-            self.assertFalse(recover_if_idle(self.q))
-            self.assertEqual(next(j for j in self.q.jobs() if j['id']==ids[0])['status'],'Running')
-        self.assertTrue(recover_if_idle(self.q))
-        self.assertEqual(next(j for j in self.q.jobs() if j['id']==ids[0])['status'],'Failed')
-
-    def test_stopping_pending_and_cached_response_retry_no_extra_api(self):
-        jid=self.q.enqueue([self.sid])[0]
-        self.q.stop_pending();self.assertFalse(self.q.process_one(self.factory))
-        self.assertTrue(self.q.jobs()[0]['stopped'])
-        self.q.retry(jid)
-        with patch.object(self.q,'finish',side_effect=RuntimeError('Mock interruption before commit')):
-            self.q.process_one(self.factory)
-        self.assertEqual(self.q.jobs()[0]['status'],'Failed')
-        self.q.retry(jid);self.q.process_one(self.factory)
-        self.assertEqual(self.q.jobs()[0]['status'],'Completed')
-        self.provider.run.assert_called_once()
-        self.assertEqual(len(self.q.cat.analyses(self.sid)),1)
-
-    def test_reject_unknown_identity_unretrieved_sources_and_uncorroborated(self):
-        inputs=dict(website='https://startup.example',profile=None)
-        for kind in ('identity','citations','factual','corroboration','conflict'):
-            payload=fixture()
-            if kind=='identity':payload['result']['identity']['domain']='namesake.example'
-            if kind=='citations':payload['citations']=[]
-            if kind=='factual':payload['result']['facts'][0]['claim']['sources']=[]
-            if kind=='corroboration':payload['result']['facts'][0]['claim']['label']='Independently corroborated'
-            if kind=='conflict':payload['result']['conflicts']=[dict(topic='Mock conflict',detail='Mock discrepancy',sources=['https://startup.example'])]
-            with self.subTest(kind=kind),self.assertRaises(ResearchError):
-                self.q.validate_payload(inputs,payload,Limits())
-
-    def test_opt_in_proposals_and_profile_suggestions_separate(self):
-        self.provider.run.return_value['result']['profile_suggestions']=[dict(key='sector',result='Unknown',rationale='Mock insufficient evidence',sources=[])]
-        jid=self.q.enqueue([self.sid],profile_id=self.pid)[0]
-        self.q.process_one(self.factory)
-        proposals=self.q.cat.rows('SELECT * FROM research_proposals WHERE job_id=?',(jid,))
-        desc=next(p for p in proposals if p['field']=='description')
-        self.assertEqual(self.store.list(),self.original)
-        self.q.apply_proposals(jid,[desc['id']])
-        self.assertEqual(self.store.list()[0]['description'],'Mock proposed description')
-        self.assertEqual(self.q.cat.facts(self.sid),[])
-        section=next(p for p in proposals if p['field'].startswith('section:'))
-        self.q.apply_proposals(jid,[section['id']]);self.q.apply_proposals(jid,[section['id']])
-        self.assertEqual(len(self.q.cat.facts(self.sid)),1)
-        self.assertEqual(self.profiles.state(self.pid,self.sid),'Meets required criteria')
+    def research(self, prompt, mode):
+        self.calls += 1
+        self.prompts.append(prompt)
+        if self.exc:
+            raise self.exc
+        return ProviderResult(data=self.data, retrieved_urls=self.retrieved, partial=self.partial,
+                              input_tokens=1000, output_tokens=200, web_searches=2, model=self.model)
 
 
-    def test_existing_published_analysis_is_unchanged_and_cache_reused(self):
-        content={HEADINGS[0]:dict(text='Original human interpretation',label='Analyst interpretation',sources=[])}
-        manual=self.q.cat.analysis(self.sid,'Human memo','2026-10-30',content)
-        self.q.cat.publish(self.sid,manual)
-        original=self.q.cat.analyses(self.sid,reader=True)
-        jid=self.q.enqueue([self.sid])[0]
-        self.q.process_one(self.factory)
-        self.assertEqual(self.q.cat.analyses(self.sid,reader=True),original)
-        # A finished old job with a still-valid cache finalizes without another paid request.
-        self.q.cat.execute("UPDATE research_jobs SET updated_at=datetime('now','-48 hours') WHERE id=?",(jid,))
-        new=self.q.enqueue([self.sid])[0]
-        self.assertNotEqual(new,jid)
-        self.q.process_one(self.factory)
-        self.provider.run.assert_called_once()
-        self.assertEqual(self.q.cat.analyses(self.sid,reader=True),original)
+class NoKeyProvider(FakeProvider):
+    def available(self):
+        return False, "No Anthropic API key found."
 
-class ProviderTests(unittest.TestCase):
-    def test_ssrf_private_dns_and_url_forms(self):
-        for url in ('http://127.0.0.1','http://169.254.169.254/latest','http://10.0.0.1','http://[::1]','file:///etc/passwd','https://user:pass@public.example','https://public.example:8080','http://2130706433','http://server.local'):
-            with self.subTest(url=url),self.assertRaises(ResearchError):public_url(url)
-        with patch('socket.getaddrinfo',return_value=[(socket.AF_INET,0,0,'',('10.0.0.2',0))]):
-            with self.assertRaises(ResearchError):public_url('https://rebinding.example')
-        with patch('socket.getaddrinfo',return_value=[(socket.AF_INET,0,0,'',('8.8.8.8',0)),(socket.AF_INET,0,0,'',('127.0.0.1',0))]):
-            with self.assertRaises(ResearchError):public_url('https://mixed.example')
-        with patch('socket.getaddrinfo',return_value=[(socket.AF_INET,0,0,'',('8.8.8.8',0))]):
-            self.assertEqual(public_url('https://public.example'),'https://public.example')
 
-    def test_missing_credentials_no_http_call(self):
-        post=Mock()
-        with patch.dict(os.environ,{},clear=True),self.assertRaises(ResearchError):
-            OpenAIResearch(post=post).run({'website':'https://startup.example'})
-        post.assert_not_called()
+@pytest.fixture
+def conn():
+    return db.connect(":memory:")
 
-    def test_bounded_api_retry_structured_sources_and_no_secrets_in_errors(self):
-        data=fixture()
-        output=dict(status='completed',model='mock-model',output=[
-            dict(type='web_search_call',action=dict(sources=[dict(url='https://startup.example')])),
-            dict(type='message',content=[dict(type='output_text',text=json.dumps(data['result']),annotations=[])])])
-        post=Mock(side_effect=[Mock(status_code=429),Mock(status_code=200,json=lambda:output)])
-        with patch.dict(os.environ,{'SCOUTAI_AI_API_KEY':'mock-not-a-real-key'}),patch('research_provider.public_url',side_effect=lambda u:u):
-            result=OpenAIResearch(Limits(retries=1),post=post,sleeper=lambda _:None).run({'website':'https://startup.example'})
-            self.assertEqual(result['citations'],['https://startup.example'])
-            self.assertEqual(post.call_count,2)
-            body=post.call_args.kwargs['json']
-            self.assertEqual(body['max_tool_calls'],4)
-            self.assertFalse(body['store'])
-            failed=Mock(return_value=Mock(status_code=401))
-            with self.assertRaisesRegex(ResearchError,'HTTP 401') as error:
-                OpenAIResearch(post=failed).run({'website':'https://startup.example'})
-            self.assertNotIn('mock-not-a-real-key',str(error.exception))
 
-    def test_incomplete_response_never_becomes_result(self):
-        post=Mock(return_value=Mock(status_code=200,json=lambda:dict(status='incomplete',output=[])))
-        with patch.dict(os.environ,{'SCOUTAI_AI_API_KEY':'mock-key'}),patch('research_provider.public_url',side_effect=lambda u:u),self.assertRaises(ResearchError):
-            OpenAIResearch(post=post).run({'website':'https://startup.example'})
+@pytest.fixture
+def sid(conn):
+    return repo.create_startup(conn, {"name": "Acme", "website": "acme.io", "sector": "Payments"})
+
+
+def test_missing_credentials_blocks_without_creating_run(conn, sid):
+    p = NoKeyProvider()
+    with pytest.raises(research.ResearchBlocked) as e:
+        research.start_research(conn, sid, "quick", p)
+    assert e.value.kind == "credentials" and p.calls == 0
+    assert research.runs_for(conn, sid) == []
+
+
+def test_validation_drops_unsourced_and_invented_facts(conn, sid):
+    p = FakeProvider()
+    run_id = research.start_research(conn, sid, "quick", p)
+    run = research.runs_for(conn, sid)[0]
+    assert run["id"] == run_id and run["status"] == "succeeded" and run["web_searches"] == 2
+    props = research.pending_proposals(conn, sid)
+    fields = {x["field"]: x for x in props if x["kind"] == "field"}
+    assert set(fields) == {"total_raised", "sector"}  # revenue (AI estimate) + customers (unretrieved URL) dropped
+    assert fields["total_raised"]["source_urls"] == [SRC]
+    assert fields["sector"]["claim_type"] == "ai_interpretation"
+    founder = next(x for x in props if x["kind"] == "founder")
+    assert founder["payload"]["education"] is None and founder["payload"]["experience"] is None
+    dropped = run["notes"]
+    assert "Revenue" in dropped and "Customers" in dropped
+    # Nothing was written to the record yet.
+    s = repo.get_startup(conn, sid)
+    assert s["total_raised"] is None and s["sector"] == "Payments"
+
+
+def test_duplicate_and_recent_runs_are_blocked(conn, sid):
+    p = FakeProvider()
+    research.start_research(conn, sid, "quick", p)
+    with pytest.raises(research.ResearchBlocked) as e:
+        research.start_research(conn, sid, "quick", p)
+    assert e.value.kind == "recent" and p.calls == 1
+    # A recent deep run also satisfies a quick scan; but quick does not satisfy deep.
+    research.start_research(conn, sid, "deep", p)
+    assert p.calls == 2
+    research.start_research(conn, sid, "quick", p, force=True)
+    assert p.calls == 3
+
+
+def test_in_progress_run_blocks_second_request(conn, sid):
+    conn.execute("INSERT INTO research_runs (startup_id, mode, provider, status, started_at) VALUES (?,?,?,?,?)",
+                 (sid, "quick", "fake", "running", db.now_iso()))
+    conn.commit()
+    p = FakeProvider()
+    with pytest.raises(research.ResearchBlocked) as e:
+        research.start_research(conn, sid, "deep", p, force=True)
+    assert e.value.kind == "in_progress" and p.calls == 0
+
+
+def test_interrupted_runs_are_marked_and_unblock(conn, sid):
+    old = (datetime.now() - timedelta(hours=1)).replace(microsecond=0).isoformat(sep=" ")
+    conn.execute("INSERT INTO research_runs (startup_id, mode, provider, status, started_at) VALUES (?,?,?,?,?)",
+                 (sid, "quick", "fake", "running", old))
+    conn.commit()
+    assert research.mark_stale_runs(conn) == 1
+    assert research.runs_for(conn, sid)[0]["status"] == "interrupted"
+    research.start_research(conn, sid, "quick", FakeProvider())
+
+
+def test_provider_failure_is_recorded_and_redacted(conn, sid, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-secret-123456789")
+    p = FakeProvider(exc=ProviderError("bad key sk-ant-secret-123456789"))
+    research.start_research(conn, sid, "quick", p)
+    run = research.runs_for(conn, sid)[0]
+    assert run["status"] == "failed" and "sk-ant" not in run["error"] and "[redacted]" in run["error"]
+    assert research.pending_proposals(conn, sid) == []
+    # A failure does not count as recent research: retry is allowed.
+    research.start_research(conn, sid, "quick", FakeProvider())
+
+
+def test_unexpected_exception_does_not_leak(conn, sid):
+    research.start_research(conn, sid, "quick", FakeProvider(exc=RuntimeError("Authorization: Bearer xyz")))
+    run = research.runs_for(conn, sid)[0]
+    assert run["status"] == "failed" and "xyz" not in run["error"]
+
+
+def test_partial_results_are_flagged(conn, sid):
+    research.start_research(conn, sid, "deep", FakeProvider(partial=True))
+    assert research.runs_for(conn, sid)[0]["status"] == "partial"
+    assert research.pending_proposals(conn, sid)
+
+
+def test_accept_reject_and_verified_protection(conn, sid):
+    research.start_research(conn, sid, "quick", FakeProvider())
+    props = {p["field"]: p for p in research.pending_proposals(conn, sid) if p["kind"] == "field"}
+    # 'sector' was entered manually → verified → protected.
+    assert research.conflict_for(conn, props["sector"]) == "verified"
+    with pytest.raises(research.VerifiedConflict):
+        research.accept_proposal(conn, props["sector"]["id"])
+    assert repo.get_startup(conn, sid)["sector"] == "Payments"
+
+    research.accept_proposal(conn, props["total_raised"]["id"])
+    s = repo.get_startup(conn, sid)
+    assert s["total_raised"] == "$2M"
+    meta = repo.field_meta(conn, sid)["total_raised"]
+    assert meta["origin"] == "research" and meta["verified"] == 0 and meta["source_url"] == SRC
+    assert SRC in [x["url"] for x in repo.list_sources(conn, sid)]
+    with pytest.raises(ValueError):
+        research.accept_proposal(conn, props["total_raised"]["id"])
+
+    research.reject_proposal(conn, props["sector"]["id"])
+    accepted, skipped = research.accept_all_safe(conn, sid)
+    assert accepted == 3 and skipped == 0  # founder, risk, question
+    assert repo.list_founders(conn, sid)[0]["name"] == "Zeynep Arslan"
+    assert repo.list_evidence(conn, sid, "question")[0]["text"] == "Who pays?"
+
+    research.accept_proposal  # explicit override path:
+    research.start_research(conn, sid, "deep", FakeProvider())
+    sector = next(p for p in research.pending_proposals(conn, sid) if p["field"] == "sector")
+    research.accept_proposal(conn, sector["id"], override_verified=True)
+    assert repo.get_startup(conn, sid)["sector"] == "Fintech"
+
+
+def test_newer_run_supersedes_pending_field_proposals(conn, sid):
+    research.start_research(conn, sid, "quick", FakeProvider())
+    research.start_research(conn, sid, "deep", FakeProvider())
+    pending = [p for p in research.pending_proposals(conn, sid) if p["field"] == "total_raised"]
+    assert len(pending) == 1
+
+
+def test_prompt_reuses_known_information(conn, sid):
+    repo.add_source(conn, sid, "https://acme.io/about")
+    p = FakeProvider()
+    research.start_research(conn, sid, "quick", p)
+    assert "sector: Payments (verified by the scout)" in p.prompts[0]
+    assert "https://acme.io/about" in p.prompts[0]
+    assert "total_raised" in p.prompts[0].split("Unknown fields")[1]
+
+
+# --- Anthropic provider with a fake client (no live calls) -------------------------
+
+def _resp(content, stop="end_turn"):
+    return SimpleNamespace(content=content, stop_reason=stop, model="claude-opus-5-5",
+                           usage=SimpleNamespace(input_tokens=100, output_tokens=50,
+                                                 server_tool_use=SimpleNamespace(web_search_requests=1)))
+
+
+class FakeMessages:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def create(self, **kw):
+        self.calls.append(kw)
+        r = self.responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+def _client(responses):
+    msgs = FakeMessages(responses)
+    return SimpleNamespace(beta=SimpleNamespace(messages=msgs), messages=msgs), msgs
+
+
+def test_anthropic_provider_parses_and_collects_urls():
+    import json
+    search = SimpleNamespace(type="web_search_tool_result", content=[SimpleNamespace(url=SRC)])
+    text = SimpleNamespace(type="text", text=json.dumps({"summary": "s", "fields": [], "founders": [], "signals": [],
+                                                         "unknowns": [], "open_questions": []}), citations=None)
+    client, msgs = _client([_resp([search], "pause_turn"), _resp([text])])
+    r = AnthropicProvider(client=client).research("Company: Acme", "quick")
+    assert r.retrieved_urls == {SRC} and r.web_searches == 2 and r.input_tokens == 200
+    assert len(msgs.calls) == 2  # resumed once after pause_turn
+    first = msgs.calls[0]
+    assert first["model"] == "claude-opus-5-5"
+    assert first["tools"][0]["max_uses"] == providers.MODES["quick"]["max_searches"]
+    assert first["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_anthropic_provider_refusal_and_truncation():
+    client, _ = _client([_resp([], "refusal")])
+    with pytest.raises(ProviderError, match="declined"):
+        AnthropicProvider(client=client).research("x", "quick")
+    trunc = SimpleNamespace(type="text", text='{"summary": "cut', citations=None)
+    client, _ = _client([_resp([trunc], "max_tokens")])
+    with pytest.raises(ProviderError, match="before finishing"):
+        AnthropicProvider(client=client).research("x", "deep")
+
+
+def test_anthropic_provider_without_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    ok, reason = AnthropicProvider().available()
+    assert not ok and "ANTHROPIC_API_KEY" in reason

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48">
+  <g fill="none" stroke="#E9C46A" stroke-width="2">
+    <circle cx="24" cy="24" r="19"/>
+    <circle cx="24" cy="24" r="12.5" opacity=".7"/>
+    <circle cx="24" cy="24" r="6" opacity=".45"/>
+  </g>
+  <circle cx="30" cy="18" r="3" fill="#E9C46A"/>
+  <text x="54" y="33" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#FBF7F0" letter-spacing="-0.5">ScoutAI</text>
+</svg>

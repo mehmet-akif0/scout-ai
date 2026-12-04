@@ -1,26 +1,7 @@
-# Python
 .venv/
-venv/
 __pycache__/
-*.py[cod]
 .pytest_cache/
-# Local databases and exports
+.env
 data/
 *.db
-*.db-*
-*.sqlite*
-# Secrets and machine-specific configuration
-.env
-.env.*
-!.env.example
-.streamlit/secrets.toml
-*.log
-.DS_Store
-# Previous application artifacts
-node_modules/
-
-*.research.lock
-
-# Personal local configuration and copies; only the blank example is tracked.
-scoutai.local*.toml
-!scoutai.local.example.toml
+*.db.backup-*

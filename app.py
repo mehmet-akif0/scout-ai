@@ -31,9 +31,7 @@ nav = st.navigation({
 ASSETS = Path(__file__).with_name("assets")
 st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "mark.svg"), size="large")
 if public_demo():
-    st.sidebar.info("Public demo with fictional companies. AI features run offline and return sample data. "
-                    "Other visitors see your changes, and the data resets when the app restarts.",
-                    icon=":material/science:")
+    common.ai_access_sidebar()
 common.get_conn()
 common.show_flash()
 nav.run()

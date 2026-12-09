@@ -215,9 +215,10 @@ def _env_credentials() -> bool:
 class AnthropicProvider:
     name = "anthropic"
 
-    def __init__(self, model: str | None = None, client=None):
+    def __init__(self, model: str | None = None, client=None, api_key: str | None = None):
         self.model = model or os.environ.get("SCOUTAI_MODEL", DEFAULT_MODEL)
         self._client = client  # injected in tests
+        self._api_key = api_key or None  # per-session key; never stored or logged
 
     def available(self) -> tuple[bool, str]:
         if self._client is not None:
@@ -226,7 +227,7 @@ class AnthropicProvider:
             import anthropic  # noqa: F401
         except ImportError:
             return False, "The `anthropic` package is not installed. Run `pip install -r requirements.txt`."
-        if not _env_credentials():
+        if not self._api_key and not _env_credentials():
             return False, ("No Anthropic API key found. Set ANTHROPIC_API_KEY in your environment or in a `.env` "
                            "file next to app.py, then restart ScoutAI. Everything else works without it.")
         return True, "ok"
@@ -238,6 +239,8 @@ class AnthropicProvider:
         if not ok:
             raise MissingCredentials(reason)
         import anthropic
+        if self._api_key:
+            return anthropic.Anthropic(api_key=self._api_key, max_retries=2, timeout=300)
         return anthropic.Anthropic(max_retries=2, timeout=300)
 
     def research(self, prompt: str, mode: str) -> ProviderResult:
@@ -285,7 +288,7 @@ class AnthropicProvider:
                     break
                 messages = [messages[0], {"role": "assistant", "content": response.content}]
         except anthropic.AuthenticationError:
-            raise MissingCredentials("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY and restart.")
+            raise MissingCredentials("The Anthropic API key was rejected. Check the key and try again.")
         except anthropic.PermissionDeniedError:
             raise ProviderError("The API key does not have access to this model or to web search.")
         except anthropic.RateLimitError:
@@ -327,7 +330,7 @@ def _memo_call(provider, prompt: str) -> ProviderResult:
             model=provider.model, max_tokens=MEMO_MAX_TOKENS, system=MEMO_SYSTEM,
             messages=[{"role": "user", "content": prompt}], output_config={"effort": "medium"})
     except anthropic.AuthenticationError:
-        raise MissingCredentials("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY and restart.")
+        raise MissingCredentials("The Anthropic API key was rejected. Check the key and try again.")
     except anthropic.RateLimitError:
         raise ProviderError("Rate limited by the Anthropic API. Wait a minute and try again.", retryable=True)
     except anthropic.APIStatusError as e:
@@ -458,11 +461,16 @@ Complete basic research."""
 
 
 def public_demo() -> bool:
-    """A shared, public deployment: fictional data, and AI always runs offline so nobody spends credits."""
+    """A shared, public deployment: fictional data, and AI runs offline unless a session unlocks it."""
     return os.environ.get("SCOUTAI_PUBLIC_DEMO") == "1"
 
 
-def default_provider():
-    if public_demo() or os.environ.get("SCOUTAI_DEMO_PROVIDER") == "1":
+def default_provider(api_key: str | None = None):
+    """Pick the provider. In a public deployment the server's own key is never used implicitly:
+    real research needs a key handed in for this session (the visitor's own, or the owner's
+    after the access code was entered). Without one, the offline demo provider is used."""
+    if os.environ.get("SCOUTAI_DEMO_PROVIDER") == "1":
         return DemoProvider()
-    return AnthropicProvider()
+    if public_demo():
+        return AnthropicProvider(api_key=api_key) if api_key else DemoProvider()
+    return AnthropicProvider(api_key=api_key)

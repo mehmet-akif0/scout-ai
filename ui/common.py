@@ -1,13 +1,15 @@
 """Shared UI helpers: database connection, navigation, small display components."""
 from __future__ import annotations
 
+import hmac
 import html
 import os
+import time
 from pathlib import Path
 
 import streamlit as st
 
-from scoutai import db, market, pipeline, repo, research, traction
+from scoutai import db, market, pipeline, providers, repo, research, traction
 from scoutai.providers import public_demo
 from scoutai.research import CLAIM_LABELS
 
@@ -24,6 +26,83 @@ def load_dotenv(path: Path) -> None:
             continue
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def _secret(name: str) -> str:
+    """Environment first (.env, shell, Streamlit Cloud root-level secrets), then st.secrets."""
+    value = os.environ.get(name)
+    if value:
+        return value
+    try:
+        return str(st.secrets.get(name, "") or "")
+    except Exception:  # no secrets file
+        return ""
+
+
+MAX_CODE_ATTEMPTS = 5
+
+
+def session_api_key() -> str | None:
+    """The key live research may use in this browser session.
+
+    Locally (not a public demo) this is None and the provider reads ANTHROPIC_API_KEY as before.
+    In a public demo the server's key is only handed out after the access code was entered in this
+    session; otherwise a visitor can bring their own key, held in session memory only."""
+    if not public_demo():
+        return None
+    if st.session_state.get("ai_unlocked") and _secret("SCOUTAI_ACCESS_CODE"):
+        return _secret("ANTHROPIC_API_KEY") or None
+    return st.session_state.get("ai_own_key") or None
+
+
+def default_provider():
+    return providers.default_provider(api_key=session_api_key())
+
+
+def ai_access_sidebar() -> None:
+    """Public demo only: lets the owner (access code) or a visitor (own key) turn on live AI research."""
+    owner_ready = bool(_secret("SCOUTAI_ACCESS_CODE") and _secret("ANTHROPIC_API_KEY"))
+    with st.sidebar:
+        if session_api_key():
+            who = "the owner's key" if st.session_state.get("ai_unlocked") else "your own key"
+            st.success(f"Live AI research is on for this browser session ({who}). Research and memos make "
+                       "real, paid Anthropic API calls.", icon=":material/bolt:")
+            if st.button("Turn off live AI", key="ai_lock", icon=":material/lock:", width="stretch"):
+                st.session_state.pop("ai_unlocked", None)
+                st.session_state.pop("ai_own_key", None)
+                st.rerun()
+        else:
+            st.info("Shared demo workspace: other visitors see your changes, and data resets when the app "
+                    "restarts. AI features return sample data until you turn on live AI research below.",
+                    icon=":material/science:")
+            with st.expander("Turn on live AI research", icon=":material/key:"):
+                if owner_ready:
+                    attempts = st.session_state.get("ai_code_attempts", 0)
+                    with st.form("ai_unlock", border=False):
+                        code = st.text_input("Access code", type="password", key="ai_code",
+                                             disabled=attempts >= MAX_CODE_ATTEMPTS)
+                        if st.form_submit_button("Unlock", disabled=attempts >= MAX_CODE_ATTEMPTS):
+                            if hmac.compare_digest(code.encode(), _secret("SCOUTAI_ACCESS_CODE").encode()):
+                                st.session_state.ai_unlocked = True
+                                st.session_state.pop("ai_code_attempts", None)
+                                st.rerun()
+                            st.session_state.ai_code_attempts = attempts + 1
+                            time.sleep(1.5)
+                            st.error("Wrong access code.")
+                    if attempts >= MAX_CODE_ATTEMPTS:
+                        st.caption("Too many attempts. Reload the page to try again.")
+                    st.caption("Or use your own key:")
+                with st.form("ai_own_key_form", border=False):
+                    key = st.text_input("Your Anthropic API key", type="password", placeholder="sk-ant-…",
+                                        key="ai_key_input")
+                    if st.form_submit_button("Use my key"):
+                        key = key.strip()
+                        if key.startswith("sk-ant-") and len(key) > 20:
+                            st.session_state.ai_own_key = key
+                            st.rerun()
+                        st.error("That doesn't look like an Anthropic API key (it starts with sk-ant-).")
+                st.caption("The key stays in this browser session's memory only: it is never saved to the "
+                           "database or shown to other visitors, and it is forgotten when you close the tab.")
 
 
 @st.cache_resource

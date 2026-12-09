@@ -4,8 +4,8 @@ from __future__ import annotations
 import streamlit as st
 
 from scoutai import automation
-from scoutai.providers import MODES, default_provider, estimate_bounds
-from ui.common import flash
+from scoutai.providers import MODES, estimate_bounds
+from ui.common import default_provider, flash
 
 
 def batch_research(conn, startup_ids: list[int], key: str):

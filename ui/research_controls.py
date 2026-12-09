@@ -4,9 +4,9 @@ from __future__ import annotations
 import streamlit as st
 
 from scoutai import market, research
-from scoutai.providers import MODES, default_provider, estimate_range
+from scoutai.providers import MODES, estimate_range, public_demo
 from scoutai.repo import FIELD_LABELS
-from ui.common import claim_md, flash, source_link
+from ui.common import claim_md, default_provider, flash, source_link
 
 
 def proposal_card(conn, p):
@@ -66,7 +66,11 @@ def run_controls(conn, s, modes: list[str], key: str):
     sid = s["id"]
     provider = default_provider()
     if getattr(provider, "name", "") == "demo":
-        st.warning("Offline demo provider is on (SCOUTAI_DEMO_PROVIDER=1). Results are fake.")
+        if public_demo():
+            st.warning("Public demo: this returns sample data, not real research. Turn on live AI research "
+                       "in the sidebar to search the web with the Anthropic API.", icon=":material/science:")
+        else:
+            st.warning("Offline demo provider is on (SCOUTAI_DEMO_PROVIDER=1). Results are fake.")
     if len(modes) > 1:
         mode = st.radio("Depth", modes, horizontal=True, key=f"{key}_mode",
                         format_func=lambda m: MODES[m]["label"],

@@ -4,8 +4,7 @@ from __future__ import annotations
 import streamlit as st
 
 from scoutai import db, thesis
-from scoutai.providers import default_provider
-from ui.common import flash, get_conn
+from ui.common import default_provider, flash, get_conn
 
 
 def _profile_form(conn, p: dict | None):
@@ -63,7 +62,10 @@ def render():
         "- Findings are proposals: you accept or reject each one. Fields you verified are protected.\n"
         "- Money, customer counts and founder credentials without a source are discarded, not guessed.\n"
         "- Set `ANTHROPIC_API_KEY` in your environment or a `.env` file next to `app.py`. "
-        "Optional: `SCOUTAI_MODEL` to choose a different Claude model. The key is never displayed or logged.")
+        "Optional: `SCOUTAI_MODEL` to choose a different Claude model. The key is never displayed or logged.\n"
+        "- On a public deployment (`SCOUTAI_PUBLIC_DEMO=1`), live research is turned on per browser session "
+        "from the sidebar: with the access code (`SCOUTAI_ACCESS_CODE`, uses the server's key) or with the "
+        "visitor's own key.")
 
     st.markdown("#### Data")
     st.caption(f"Database: `{db.DEFAULT_DB_PATH}` · schema v{db.SCHEMA_VERSION}. Before any schema upgrade a "

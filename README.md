@@ -18,7 +18,20 @@ Try the research review flow without a key or any cost by setting `SCOUTAI_DEMO_
 
 ## Public demo
 
-Set `SCOUTAI_PUBLIC_DEMO=1` to run a shared demo (for example on Streamlit Community Cloud): it starts with fictional companies, AI features always use the offline demo provider (no API key is used, even if one is set), and visitors see a notice that data is shared and resets on restart. Never add an API key to a public deployment.
+Set `SCOUTAI_PUBLIC_DEMO=1` to run a shared demo (for example on Streamlit Community Cloud): it starts with fictional companies, and visitors see a notice that data is shared and resets on restart. AI features use the offline demo provider until a browser session turns on **live AI research** in the sidebar, in one of two ways:
+
+- **Access code** (for you): add `ANTHROPIC_API_KEY` and `SCOUTAI_ACCESS_CODE` to the app's secrets. Entering the code unlocks the server's key for that browser session only. Without the code the key is never used, so visitors cannot spend your credits. After 5 wrong codes the session is locked until reload.
+- **Own key** (for anyone): a visitor pastes their own Anthropic key. It is kept in that session's memory only, never written to the database or shown to others.
+
+Streamlit Community Cloud secrets (app → Settings → Secrets):
+
+```toml
+SCOUTAI_PUBLIC_DEMO = "1"
+ANTHROPIC_API_KEY = "sk-ant-..."
+SCOUTAI_ACCESS_CODE = "a long random phrase"
+```
+
+Use a long, random access code, and set a monthly spend limit on the key in the Anthropic Console. Data on Community Cloud is not durable: research results are lost when the app restarts.
 
 ## Tests
 

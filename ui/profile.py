@@ -8,9 +8,9 @@ from datetime import date
 import streamlit as st
 
 from scoutai import automation, brief, pipeline, repo, research, thesis
-from scoutai.providers import MODES, default_provider, estimate_cost, estimate_memo_cost
+from scoutai.providers import MODES, estimate_cost, estimate_memo_cost
 from scoutai.repo import FIELD_LABELS
-from ui.common import PAGES, claim_md, due_md, flash, get_conn, hero_profile, source_link, unknown_md
+from ui.common import PAGES, claim_md, default_provider, due_md, flash, get_conn, hero_profile, source_link, unknown_md
 from ui.analysis_tabs import checks_panel, market_tab, traction_tab
 from ui.research_controls import proposal_card, run_controls
 

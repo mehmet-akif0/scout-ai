@@ -7,9 +7,9 @@ import pandas as pd
 import streamlit as st
 
 from scoutai import automation, csv_io, pipeline, repo, research
-from scoutai.providers import MODES, default_provider, estimate_range
+from scoutai.providers import MODES, estimate_range
 from ui.batch import batch_research
-from ui.common import PAGES, company_cards, flash, get_conn, go_profile
+from ui.common import PAGES, company_cards, default_provider, flash, get_conn, go_profile
 
 
 def _link_form(conn):

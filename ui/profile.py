@@ -591,6 +591,13 @@ def _sources(conn, s):
             move = e["to_status"] if e["from_status"] in (None, e["to_status"]) else f"{e['from_status']} → {e['to_status']}"
             st.markdown(f":gray[{e['at'][:16]}] {move}" + (f" – {e['note']}" if e.get("note") else ""))
         st.caption(f"Added {s['created_at'][:10]} ({s.get('origin') or 'manual'}) · record ID {s['uid'][:8]}")
+        logo = logos.status(conn, sid)
+        if logo:
+            st.caption(f"Logo from {logo['domain']}: " + ("found" if logo["found"] else f"not found – {logo['note']}")
+                       + f" (checked {logo['checked_at'][:16]})")
+            if st.button("Look up logo again", icon=":material/refresh:", key=f"logo_retry_{sid}"):
+                logos.clear_logo(conn, sid)
+                st.rerun()
         with st.popover("Delete company", icon=":material/delete:"):
             st.write(f"Permanently delete **{s['name']}** with its founders, signals, research and brief? "
                      "This cannot be undone.")

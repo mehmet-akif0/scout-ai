@@ -61,3 +61,12 @@ def test_logo_replaces_initials_only_when_present():
     assert "<img" not in hero_profile(s, [], 'data:image/png" onerror="x')  # never trusted blindly
     assert "card-logo-img" in company_cards([s], logos={1: PNG})
     assert "card-initials" in company_cards([s])
+
+
+def test_failure_reason_is_recorded(conn):
+    sid = repo.create_startup(conn, {"name": "Down Co", "website": "down.example"})
+    logos.ensure_logo(conn, repo.get_startup(conn, sid), lambda site: (None, "homepage: timed out"))
+    st = logos.status(conn, sid)
+    assert not st["found"] and st["note"] == "homepage: timed out"
+    logos.clear_logo(conn, sid)
+    assert logos.needs_lookup(conn, repo.get_startup(conn, sid))

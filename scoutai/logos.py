@@ -25,7 +25,7 @@ from .db import now_iso
 TIMEOUT = 5
 MAX_PAGE = 400_000
 MAX_IMAGE = 300_000
-RETRY_AFTER = timedelta(days=7)
+RETRY_AFTER = timedelta(days=1)
 UA = "Mozilla/5.0 (compatible; ScoutAI logo lookup)"
 GOOGLE_FAVICONS = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
@@ -106,9 +106,10 @@ class _IconLinks(HTMLParser):
         self.icons.append((size or 16, a["href"]))
 
 
-def _candidates(site: str) -> list[str]:
+def _candidates(site: str, notes: list[str] | None = None) -> list[str]:
     """Icon URLs from the homepage, best first, then the Google favicon service as a fallback."""
     out = []
+    notes = notes if notes is not None else []
     try:
         page, ctype, final = _get(site, MAX_PAGE)
         if "html" in ctype or page[:200].lstrip().lower().startswith((b"<!doctype", b"<html")):
@@ -117,28 +118,43 @@ def _candidates(site: str) -> list[str]:
             for size, href in sorted(parser.icons, key=lambda x: -x[0]):
                 if size >= 48:
                     out.append(urllib.parse.urljoin(final, href))
-    except Exception:  # noqa: BLE001 - an unreachable site just means no logo from it
-        pass
+    except Exception as e:  # noqa: BLE001 - an unreachable site just means no logo from it
+        notes.append(f"homepage: {_reason(e)}")
     domain = repo.domain_of(site)
     if domain:
         out.append(GOOGLE_FAVICONS.format(domain=urllib.parse.quote(domain)))
     return list(dict.fromkeys(out))
 
 
-def find_logo(website: str) -> str | None:
-    """A data URI for the company's logo, or None if nothing usable was found."""
+def _reason(e: Exception) -> str:
+    if isinstance(e, UnsafeURL):
+        return "address not allowed (not a public web address)"
+    return f"{type(e).__name__}: {e}"[:160]
+
+
+def lookup(website: str) -> tuple[str | None, str]:
+    """(data URI or None, short note on what happened)."""
     site = website.strip()
     if "://" not in site:
         site = "https://" + site
-    for url in _candidates(site):
+    notes: list[str] = []
+    for url in _candidates(site, notes):
+        label = "favicon service" if url.startswith("https://www.google.com/s2/") else "icon"
         try:
             body, ctype, _ = _get(url, MAX_IMAGE)
-        except Exception:  # noqa: BLE001 - try the next candidate (404 from Google means no icon)
+        except Exception as e:  # noqa: BLE001 - try the next candidate (404 from Google means no icon)
+            notes.append(f"{label}: {_reason(e)}")
             continue
         mime = _image_type(body, ctype)
         if mime and len(body) >= 100:
-            return f"data:{mime};base64,{base64.b64encode(body).decode('ascii')}"
-    return None
+            return f"data:{mime};base64,{base64.b64encode(body).decode('ascii')}", f"found ({label})"
+        notes.append(f"{label}: not an image")
+    return None, "; ".join(notes) or "no icon found"
+
+
+def find_logo(website: str) -> str | None:
+    """A data URI for the company's logo, or None if nothing usable was found."""
+    return lookup(website)[0]
 
 
 # --- storage -------------------------------------------------------------------------------------
@@ -164,7 +180,7 @@ def needs_lookup(conn, s: dict) -> bool:
         return True
 
 
-def ensure_logo(conn, s: dict, finder=find_logo) -> str | None:
+def ensure_logo(conn, s: dict, finder=None) -> str | None:
     """Look the logo up if needed and return it (or None). Never raises."""
     domain = repo.domain_of(s.get("website"))
     if not domain:
@@ -173,17 +189,24 @@ def ensure_logo(conn, s: dict, finder=find_logo) -> str | None:
         return None
     if needs_lookup(conn, s):
         try:
-            data = finder(s["website"])
-        except Exception:  # noqa: BLE001
-            data = None
+            found = (finder or lookup)(s["website"])
+            data, note = found if isinstance(found, tuple) else (found, "found" if found else "no icon found")
+        except Exception as e:  # noqa: BLE001
+            data, note = None, _reason(e)
         with conn:
-            conn.execute("INSERT INTO logos (startup_id, domain, data_uri, checked_at) VALUES (?,?,?,?) "
+            conn.execute("INSERT INTO logos (startup_id, domain, data_uri, checked_at, note) VALUES (?,?,?,?,?) "
                          "ON CONFLICT(startup_id) DO UPDATE SET domain=excluded.domain, "
-                         "data_uri=excluded.data_uri, checked_at=excluded.checked_at",
-                         (s["id"], domain, data, now_iso()))
+                         "data_uri=excluded.data_uri, checked_at=excluded.checked_at, note=excluded.note",
+                         (s["id"], domain, data, now_iso(), note))
         return data
     row = conn.execute("SELECT data_uri FROM logos WHERE startup_id=?", (s["id"],)).fetchone()
     return row["data_uri"] if row else None
+
+
+def status(conn, startup_id: int) -> dict | None:
+    row = conn.execute("SELECT domain, data_uri IS NOT NULL AS found, checked_at, note FROM logos "
+                       "WHERE startup_id=?", (startup_id,)).fetchone()
+    return dict(row) if row else None
 
 
 def clear_logo(conn, startup_id: int) -> None:

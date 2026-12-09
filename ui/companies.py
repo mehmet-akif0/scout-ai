@@ -6,7 +6,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-from scoutai import automation, csv_io, pipeline, repo, research
+from scoutai import automation, csv_io, logos, pipeline, repo, research
 from scoutai.providers import MODES, estimate_range
 from ui.batch import batch_research
 from ui.common import PAGES, company_cards, default_provider, flash, get_conn, go_profile
@@ -159,7 +159,12 @@ def render():
                                 label_visibility="collapsed", width="stretch")
     if view != "Table":
         k1.caption(f"{len(rows)} of {total} companies. Switch to Table to select several and act on them.")
-        st.markdown(company_cards(rows, info), unsafe_allow_html=True)
+        missing = [r for r in rows if logos.needs_lookup(conn, r)][:3]  # a few per visit keeps the page fast
+        if missing:
+            with st.spinner("Fetching logos from company websites…"):
+                for r in missing:
+                    logos.ensure_logo(conn, r)
+        st.markdown(company_cards(rows, info, logos.get_logos(conn)), unsafe_allow_html=True)
         return
     k1.caption(f"{len(rows)} of {total} companies. Select rows to act on them.")
     event = st.dataframe(

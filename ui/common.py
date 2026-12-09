@@ -264,7 +264,14 @@ def hero_today(greeting: str, date_text: str, summary: str, counts: dict[str, in
             f'{stage_track_counts(counts)}</section>')
 
 
-def hero_profile(s: dict, links: list[tuple[str, str]]) -> str:
+def _logo_img(logo: str | None, name: str, cls: str) -> str:
+    """The stored logo as an <img>, or '' (callers then show the initials)."""
+    if not logo or not logo.startswith("data:image/") or '"' in logo:
+        return ""
+    return f'<img class="{cls}" src="{logo}" alt="{_esc(name)} logo">'
+
+
+def hero_profile(s: dict, links: list[tuple[str, str]], logo: str | None = None) -> str:
     place = ", ".join(dict.fromkeys(p for p in (s.get("hq_city"), s.get("geography")) if p))
     founded = f"Founded {s['founded_year']}" if s.get("founded_year") else None
     facts = [s.get("sector"), place, s.get("stage"), s.get("business_model"), founded]
@@ -273,18 +280,24 @@ def hero_profile(s: dict, links: list[tuple[str, str]]) -> str:
                      for t, u in links)
     one = (f'<p class="hero-sub">{_esc(s["one_liner"])}</p>' if s.get("one_liner")
            else '<p class="hero-sub muted">No one-liner yet. What does the company do?</p>')
-    return (f'<section class="hero profile"><div class="hero-id">'
-            f'<div class="mono" style="--t:{tone_for(s)}">{_esc(initials(s["name"]))}</div>'
+    img = _logo_img(logo, s["name"], "mono-img")
+    mark = (f'<div class="mono logo">{img}</div>' if img
+            else f'<div class="mono" style="--t:{tone_for(s)}">{_esc(initials(s["name"]))}</div>')
+    return (f'<section class="hero profile"><div class="hero-id">{mark}'
             f'<div class="hero-text"><h1 class="hero-title">{_esc(s["name"])}</h1>{one}'
             f'<div class="chips">{chips}</div></div></div>'
             f'{stage_track_position(s.get("status"))}</section>')
 
 
-def company_cards(rows: list[dict], research_info: dict | None = None) -> str:
+def company_cards(rows: list[dict], research_info: dict | None = None, logos: dict | None = None) -> str:
     """A gallery of companies: a coloured tile per company, then name, one-liner, status and research state."""
     cards = []
     research_info = research_info or {}
+    logos = logos or {}
     for s in rows:
+        img = _logo_img(logos.get(s["id"]), s["name"], "card-logo-img")
+        mark = (f'<span class="card-logo">{img}</span>' if img
+                else f'<span class="card-initials">{_esc(initials(s["name"]))}</span>')
         info = research_info.get(s["id"]) or {}
         meta = [f'Researched {_esc(info["last"][:10])}' if info.get("last") else "Not researched"]
         if info.get("pending"):
@@ -294,8 +307,8 @@ def company_cards(rows: list[dict], research_info: dict | None = None) -> str:
         line = _esc(s.get("one_liner") or "No one-liner yet")
         cards.append(
             f'<a class="card" href="profile?id={int(s["id"])}" target="_self">'
-            f'<div class="card-art" style="--t:{tone_for(s)}"><span class="card-initials">{_esc(initials(s["name"]))}'
-            f'</span><span class="card-sector">{sector}</span></div>'
+            f'<div class="card-art" style="--t:{tone_for(s)}">{mark}'
+            f'<span class="card-sector">{sector}</span></div>'
             f'<div class="card-body"><h3>{_esc(s["name"])}</h3><p>{line}</p>{status_pill(s.get("status"))}{meta_html}'
             '</div></a>')
     return f'<div class="cards">{"".join(cards)}</div>'
@@ -474,6 +487,11 @@ a.card {display: flex; flex-direction: column; background: var(--card); border: 
   transition: transform .16s ease, box-shadow .16s ease;}
 a.card:hover {transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(11,46,36,.55);}
 .card-art {position: relative; height: 128px; background: var(--rings), var(--t); color: var(--paper);}
+.mono.logo {background: #FFFDF8; padding: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2);}
+.mono-img {width: 100%; height: 100%; object-fit: contain; border-radius: 8px;}
+.card-logo {position: absolute; left: 1rem; bottom: .8rem; width: 58px; height: 58px; padding: 8px; border-radius: 14px;
+  background: #FFFDF8; box-shadow: 0 4px 14px -6px rgba(0,0,0,.4);}
+.card-logo-img {width: 100%; height: 100%; object-fit: contain; display: block;}
 .card-initials {position: absolute; left: 1rem; bottom: .55rem; font-family: var(--serif); font-size: 3rem; line-height: 1;}
 .card-sector {position: absolute; right: .9rem; top: .8rem; font-size: .74rem; padding: .16rem .6rem; border-radius: 999px;
   background: rgba(251,247,240,.14); color: rgba(251,247,240,.92);}

@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 
 import streamlit as st
 
-from scoutai import pipeline, repo, research
+from scoutai import logos, pipeline, repo, research
 from ui.common import (PAGES, company_cards, due_md, facts_chips, flash, get_conn, hero_today, load_samples,
                        profile_link, status_md, unknown_md)
 
@@ -111,4 +111,4 @@ def render():
     if not recent:
         st.caption("Nothing added in the last two weeks.")
     else:
-        st.markdown(company_cards(recent[:8]), unsafe_allow_html=True)
+        st.markdown(company_cards(recent[:8], logos=logos.get_logos(conn)), unsafe_allow_html=True)

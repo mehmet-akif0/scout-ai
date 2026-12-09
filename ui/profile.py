@@ -11,7 +11,7 @@ from datetime import date
 
 import streamlit as st
 
-from scoutai import automation, brief, intel, pipeline, repo, research, thesis
+from scoutai import automation, brief, intel, logos, pipeline, repo, research, thesis
 from scoutai.providers import MODES, estimate_cost, estimate_memo_cost
 from scoutai.repo import FIELD_LABELS
 from ui import charts
@@ -114,7 +114,12 @@ def _header(conn, s):
     if s.get("linkedin_url"):
         links.append(("LinkedIn", s["linkedin_url"]))
     links = [(t, u) for t, u in links if u.lower().startswith(("http://", "https://"))]
-    st.markdown(hero_profile(s, links), unsafe_allow_html=True)
+    if logos.needs_lookup(conn, s):
+        with st.spinner("Fetching the logo from the company website…"):
+            logo = logos.ensure_logo(conn, s)
+    else:
+        logo = logos.ensure_logo(conn, s)
+    st.markdown(hero_profile(s, links, logo), unsafe_allow_html=True)
 
     last = research.latest_success(conn, sid)
     market_run = research.latest_success(conn, sid, "market")

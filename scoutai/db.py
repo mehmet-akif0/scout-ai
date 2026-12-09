@@ -15,7 +15,7 @@ from pathlib import Path
 
 DEFAULT_DB_PATH = Path(os.environ.get("SCOUTAI_DB", Path(__file__).resolve().parent.parent / "data" / "scoutai.db"))
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 # Every profile column on `startups`, in display order. Used both for creating
 # the table and for adding missing columns to databases made by older versions.
@@ -221,6 +221,12 @@ CREATE TABLE IF NOT EXISTS timeline_events (
     source_url TEXT,
     origin TEXT,
     created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS logos (
+    startup_id INTEGER PRIMARY KEY REFERENCES startups(id) ON DELETE CASCADE,
+    domain TEXT,
+    data_uri TEXT,
+    checked_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_rounds_startup ON funding_rounds(startup_id);
 CREATE INDEX IF NOT EXISTS idx_events_startup ON timeline_events(startup_id);

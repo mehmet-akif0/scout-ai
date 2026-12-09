@@ -132,13 +132,16 @@ def list_competitors(conn, startup_id: int) -> list[dict]:
 
 def add_competitor(conn, startup_id: int, name: str, website: str | None = None, description: str | None = None,
                    difference: str | None = None, claim_type: str = "user_note", source_url: str | None = None,
-                   origin: str = "manual") -> int:
+                   origin: str = "manual", target_customers: str | None = None, business_model: str | None = None,
+                   pricing: str | None = None) -> int:
     """Adds a competitor, or fills the blanks of an existing one with the same name. Returns its id."""
     name = repo.clean(name)
     if not name:
         raise ValueError("Competitor name is required.")
     values = {"website": repo.clean(website), "description": repo.clean(description),
-              "difference": repo.clean(difference), "source_url": repo.clean(source_url)}
+              "difference": repo.clean(difference), "source_url": repo.clean(source_url),
+              "target_customers": repo.clean(target_customers), "business_model": repo.clean(business_model),
+              "pricing": repo.clean(pricing)}
     key = repo.normalize_name(name)
     for c in list_competitors(conn, startup_id):
         if repo.normalize_name(c["name"]) == key:
@@ -151,14 +154,16 @@ def add_competitor(conn, startup_id: int, name: str, website: str | None = None,
     with conn:
         return conn.execute(
             """INSERT INTO competitors (startup_id, name, website, description, difference, claim_type, source_url,
-               origin, created_at) VALUES (?,?,?,?,?,?,?,?,?)""",
+               origin, target_customers, business_model, pricing, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (startup_id, name, values["website"], values["description"], values["difference"], claim_type,
-             values["source_url"], origin, now_iso())).lastrowid
+             values["source_url"], origin, values["target_customers"], values["business_model"], values["pricing"],
+             now_iso())).lastrowid
 
 
 def update_competitor(conn, competitor_id: int, **fields) -> None:
     allowed = {k: repo.clean(v) for k, v in fields.items() if k in {"name", "website", "description", "difference",
-                                                                       "source_url"}}
+                                                                       "source_url", "target_customers",
+                                                                       "business_model", "pricing"}}
     if "name" in allowed and not allowed["name"]:
         raise ValueError("Competitor name is required.")
     if allowed:

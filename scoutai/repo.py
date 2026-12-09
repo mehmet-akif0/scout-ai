@@ -289,13 +289,21 @@ def list_evidence(conn, startup_id: int, kind: str | None = None) -> list[dict]:
     return [dict(r) for r in conn.execute(sql + " ORDER BY id", params)]
 
 
-def add_evidence(conn, startup_id: int, kind: str, text: str, claim_type="user_note", source_url=None) -> int:
+def add_evidence(conn, startup_id: int, kind: str, text: str, claim_type="user_note", source_url=None,
+                 basis=None, follow_up=None) -> int:
+    """A positive signal, risk or open question. For risks, `basis` is what the risk rests on and
+    `follow_up` the question that would confirm or rule it out."""
     if not clean(text):
         raise ValueError("Text is required.")
+    for e in list_evidence(conn, startup_id, kind):
+        if normalize_name(e["text"]) == normalize_name(text):
+            return e["id"]  # the same finding again (e.g. a second research run)
     with conn:
         cur = conn.execute(
-            "INSERT INTO evidence (startup_id, kind, text, claim_type, source_url, created_at) VALUES (?,?,?,?,?,?)",
-            (startup_id, kind, clean(text), claim_type, clean(source_url), now_iso()))
+            """INSERT INTO evidence (startup_id, kind, text, claim_type, source_url, basis, follow_up, created_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (startup_id, kind, clean(text), claim_type, clean(source_url), clean(basis), clean(follow_up),
+             now_iso()))
         conn.execute("UPDATE startups SET updated_at=? WHERE id=?", (now_iso(), startup_id))
     return cur.lastrowid
 

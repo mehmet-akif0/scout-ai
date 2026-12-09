@@ -1,29 +1,40 @@
-"""Startup profile – the centre of ScoutAI."""
+"""Startup profile: a research dashboard first, the full record in tabs below.
+
+Reading order: who they are and the research status → investment snapshot → key metrics → tabs.
+Everything shown is the accepted record; new research appears as findings to review until accepted.
+"""
 from __future__ import annotations
 
-
+import html
 import json
 from datetime import date
 
 import streamlit as st
 
-from scoutai import automation, brief, pipeline, repo, research, thesis
+from scoutai import automation, brief, intel, pipeline, repo, research, thesis
 from scoutai.providers import MODES, estimate_cost, estimate_memo_cost
 from scoutai.repo import FIELD_LABELS
-from ui.common import PAGES, claim_md, default_provider, due_md, flash, get_conn, hero_profile, source_link, unknown_md
-from ui.analysis_tabs import checks_panel, market_tab, traction_tab
-from ui.research_controls import proposal_card, run_controls
+from ui import charts
+from ui.analysis_tabs import empty_note, market_tab, risks_tab, traction_tab
+from ui.common import (PAGES, claim_md, default_provider, due_md, flash, get_conn, hero_profile, source_link,
+                       unknown_md)
+from ui.research_controls import (REVIEW_TAB, SLOTS_KEY, execute_pending, review_list, run_controls, show_notice,
+                                  tab_for)
 
 GROUPS = {
     "Company": ["one_liner", "description", "sector", "geography", "hq_city", "stage", "business_model",
                 "founded_year", "website", "linkedin_url"],
     "Product & market": ["product", "target_customers", "why_now"],
-    "Traction & funding": ["traction", "customers", "revenue", "employees", "funding_history", "total_raised",
-                           "last_round"],
+    "Traction & funding (as written)": ["traction", "customers", "revenue", "employees", "funding_history",
+                                        "total_raised", "last_round"],
 }
 LONG_FIELDS = {"description", "product", "target_customers", "why_now", "traction", "funding_history", "notes"}
 CLAIM_CHOICES = {"user_note": "Your note / judgement", "sourced_fact": "Sourced fact",
                  "company_reported": "Company-reported"}
+TABS = ["Overview", "Market & Competition", "Traction & Funding", "Team", "Risks & Questions", "Research", "Brief",
+        "Sources"]
+EV_CLASS = {"sourced_fact": ("ev-sourced", "Sourced fact"), "company_reported": ("ev-company", "Company-reported"),
+            "ai_interpretation": ("ev-ai", "AI interpretation"), "user_note": ("ev-user", "Your note")}
 
 
 def _pick_company(conn):
@@ -53,11 +64,49 @@ def render():
         _pick_company(conn)
         return
 
+    st.session_state[SLOTS_KEY] = {}  # progress slots registered by this page run
     founders = repo.list_founders(conn, sid)
     meta = repo.field_meta(conn, sid)
     pending = research.pending_proposals(conn, sid)
 
-    # --- header -------------------------------------------------------------------
+    _header(conn, s)
+    show_notice(sid)
+    counts: dict[str, int] = {}
+    for p in pending:
+        counts[tab_for(p["kind"])] = counts.get(tab_for(p["kind"]), 0) + 1
+    _snapshot(conn, s, counts)
+    _metric_strip(conn, s, meta)
+    _action_bar(conn, s)
+
+    default_tab = max(counts, key=counts.get) if counts else None
+    # Fixed labels and key: the selected tab survives reruns (accepting a finding never jumps elsewhere).
+    # The default only applies when the profile is first opened.
+    tabs = st.tabs(TABS, key=f"tabs_{sid}", default=default_tab)
+    with tabs[0]:
+        _overview(conn, s, meta)
+    with tabs[1]:
+        market_tab(conn, s, pending)
+    with tabs[2]:
+        traction_tab(conn, s, pending)
+    with tabs[3]:
+        _team(conn, s, founders)
+    with tabs[4]:
+        risks_tab(conn, s, pending)
+    with tabs[5]:
+        _research(conn, s, pending, counts)
+    with tabs[6]:
+        _brief(conn, s)
+    with tabs[7]:
+        _sources(conn, s)
+
+    # Last: a requested research runs only after the whole page (the current record) is on screen.
+    execute_pending(conn, s)
+
+
+# --- header, snapshot, metrics ----------------------------------------------------------------
+
+def _header(conn, s):
+    sid = s["id"]
     links = []
     if s.get("website"):
         url = s["website"] if "://" in s["website"] else "https://" + s["website"]
@@ -66,41 +115,115 @@ def render():
         links.append(("LinkedIn", s["linkedin_url"]))
     links = [(t, u) for t, u in links if u.lower().startswith(("http://", "https://"))]
     st.markdown(hero_profile(s, links), unsafe_allow_html=True)
-    v1, v2 = st.columns([4, 1.3], vertical_alignment="center")
-    v1.caption(f"Verified by you on {s['last_verified_at']}" if s.get("last_verified_at") else "Not yet verified by you")
-    if v2.button("Mark verified today", help="Confirms every filled field is accurate as of today. "
-                 "Verified fields are protected from research overwrites.", width="stretch"):
-        repo.mark_verified(conn, sid)
-        flash("Profile marked verified.")
-        st.rerun()
 
-    _action_bar(conn, s)
-    _at_a_glance(conn, s, founders, pending)
+    last = research.latest_success(conn, sid)
+    market_run = research.latest_success(conn, sid, "market")
+    runs = [r for r in research.runs_for(conn, sid) if r["mode"] != "memo"]
+    newest = runs[0] if runs else None
+    c1, c2, c3 = st.columns([3.4, 1.15, 1.35], vertical_alignment="center", gap="small")
+    with c1:
+        bits = []
+        if last:
+            bits.append(f"**{MODES.get(last['mode'], {}).get('label', last['mode'])}** · "
+                        f"{research.freshness(last)['label'].replace('Researched ', '')} ({last['finished_at'][:10]})")
+        else:
+            bits.append("**Not researched yet**")
+        if market_run:
+            bits.append(f"market scan {research.freshness(market_run)['label'].replace('Researched ', '')}")
+        if newest and newest["status"] in ("failed", "interrupted"):
+            bits.append(f":red[last run {newest['status']}]")
+        elif newest and newest["status"] == "running":
+            bits.append(":orange[running now]")
+        verified = f"verified by you {s['last_verified_at'][:10]}" if s.get("last_verified_at") else "not verified by you"
+        st.markdown(":material/travel_explore: " + " · ".join(bits) + f"  \n:gray[Profile {verified}]")
+    with c2:
+        if st.button("Mark verified", icon=":material/verified:", width="stretch", type="tertiary",
+                     help="Confirms every filled field is accurate as of today. Verified fields are protected "
+                          "from research overwrites."):
+            repo.mark_verified(conn, sid)
+            flash("Profile marked verified.")
+            st.rerun()
+    with c3:
+        with st.popover("Refresh research" if last else "Run research", icon=":material/travel_explore:",
+                        type="primary", width="stretch"):
+            run_controls(conn, s, ["quick", "deep"], key=f"head_{sid}", compact=True)
+    # Progress of a run started from the header shows here, above the dashboard (not inside the popover).
+    st.session_state[SLOTS_KEY][f"head_{sid}"] = st.container()
 
-    # Stable labels + key keep the selected tab across reruns (e.g. after accepting a proposal).
-    checks_panel(conn, sid)
-    market_kinds = {"competitor", "market_input"}
-    default_tab = None
-    if pending:
-        default_tab = "Market & rivals" if all(p["kind"] in market_kinds for p in pending) else "Research"
-    tabs = st.tabs(["Overview", "Team", "Traction", "Market & rivals", "Signals & risks", "Research", "Brief",
-                    "Sources & history"], key=f"tabs_{sid}", default=default_tab)
-    with tabs[0]:
-        _overview(conn, s, meta)
-    with tabs[1]:
-        _team(conn, s, founders)
-    with tabs[2]:
-        traction_tab(conn, s)
-    with tabs[3]:
-        market_tab(conn, s)
-    with tabs[4]:
-        _signals(conn, s)
-    with tabs[5]:
-        _research(conn, s, pending)
-    with tabs[6]:
-        _brief(conn, s)
-    with tabs[7]:
-        _sources_history(conn, s)
+
+def _ev_chip(claim, verified=False):
+    if verified:
+        return '<span class="ev ev-verified">Verified</span>'
+    cls, label = EV_CLASS.get(claim, (None, None))
+    return f'<span class="ev {cls}">{label}</span>' if cls else ""
+
+
+def _link(url):
+    if not url or not str(url).lower().startswith(("http://", "https://")):
+        return ""
+    return (f'<a class="src" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">'
+            f'{html.escape(repo.domain_of(url) or "source")}</a>')
+
+
+def _metric_strip(conn, s, meta):
+    cards = intel.metric_cards(conn, s, meta)
+    out = []
+    for c in cards:
+        if c["missing"]:
+            out.append(f'<div class="kpi missing"><div class="kpi-label">{html.escape(c["label"])}</div>'
+                       f'<div class="kpi-value">–</div><div class="kpi-sub">{html.escape(c["sub"])}</div></div>')
+            continue
+        tip = " · ".join(x for x in [c.get("note"), c.get("quote") and f"“{c['quote']}”"] if x)
+        value_cls = "kpi-value long" if c.get("long") else "kpi-value"
+        out.append(
+            f'<div class="kpi" title="{html.escape(tip, quote=True)}"><div class="kpi-label">{html.escape(c["label"])}</div>'
+            f'<div class="{value_cls}">{html.escape(str(c["value"]))}</div>'
+            f'<div class="kpi-sub">{html.escape(c["sub"])}</div>'
+            f'<div class="kpi-foot">{_ev_chip(c.get("claim"), c.get("verified"))}{_link(c.get("source"))}</div>'
+            + (f'<div class="kpi-note">{html.escape(c["note"])}</div>' if c.get("note") else "") + "</div>")
+    st.markdown(f'<div class="kpis">{"".join(out)}</div>', unsafe_allow_html=True)
+
+
+def _evidence_line(e):
+    return f"- {e['text']} {claim_md(e['claim_type'])} {source_link(e.get('source_url'))}"
+
+
+def _snapshot(conn, s, counts):
+    snap = intel.snapshot(conn, s)
+    with st.container(border=True, key=f"snapshot_{s['id']}"):
+        what = snap["what"] or unknown_md("What the company does is not recorded yet")
+        who = f" **Sells to:** {snap['who']}" if snap["who"] else " **Sells to:** " + unknown_md("not recorded")
+        model = f" · **Model:** {snap['model']}" if snap["model"] else ""
+        st.markdown(f"**What they do:** {what}  \n{who.strip()}{model}")
+        last = research.latest_success(conn, s["id"])
+        if last and last.get("summary"):
+            st.caption(f":violet-badge[AI summary] {last['summary']} :gray[— "
+                       f"{MODES.get(last['mode'], {}).get('label', '')}, {last['finished_at'][:10]}; "
+                       "a synthesis, not a source]")
+        c1, c2, c3 = st.columns(3, gap="medium")
+        with c1:
+            st.markdown("###### Why it matters")
+            lines = [_evidence_line(e) for e in snap["why"]]
+            if snap["why_now"]:
+                lines.append(f"- **Why now:** {snap['why_now']}")
+            st.markdown("\n".join(lines) if lines else unknown_md("No positive signals recorded yet"))
+        with c2:
+            st.markdown("###### Key risks")
+            lines = [f"- :red[Conflict:] {f['text']}" for f in snap["conflicts"][:2]]
+            lines += [_evidence_line(e) for e in snap["risks"]]
+            st.markdown("\n".join(lines) if lines else unknown_md("None recorded – not researched is not no risk"))
+            if snap["n_risks"] > 3:
+                st.caption(f"{snap['n_risks'] - 3} more in Risks & Questions")
+        with c3:
+            st.markdown("###### Next questions")
+            lines = [f"- {e['text']}" for e in snap["questions"]]
+            lines += [f"- :gray[Gap:] {g['text']}" for g in snap["gaps"][: max(0, 3 - len(lines))]]
+            st.markdown("\n".join(lines) if lines else unknown_md("No open questions"))
+        total = sum(counts.values())
+        if total:
+            where = ", ".join(f"{n} in {t}" for t, n in counts.items())
+            st.caption(f":material/rate_review: **{total} research finding{'s' if total != 1 else ''} waiting for "
+                       f"review** ({where}). They are not part of this dashboard until you accept them.")
 
 
 # --- action bar ------------------------------------------------------------------------
@@ -171,52 +294,6 @@ def _action_bar(conn, s):
                         st.error(str(e))
 
 
-def _at_a_glance(conn, s, founders, pending):
-    sid = s["id"]
-    positives = repo.list_evidence(conn, sid, "positive")
-    risks = repo.list_evidence(conn, sid, "risk")
-    missing = repo.missing_fields(s, founders)
-    fit = thesis.evaluate_fit(s, thesis.active_profile(conn))
-    run = research.latest_success(conn, sid)
-    fresh = research.freshness(run)
-
-    c1, c2, c3, c4 = st.columns(4, gap="medium")
-    with c1:
-        st.markdown("**Why it's interesting**")
-        if positives:
-            for e in positives[:3]:
-                st.markdown(f"- {e['text']} {claim_md(e['claim_type'])}")
-        else:
-            st.markdown(unknown_md("No positive signals recorded"))
-    with c2:
-        st.markdown("**Risks (negative evidence)**")
-        if risks:
-            for e in risks[:3]:
-                st.markdown(f"- {e['text']} {claim_md(e['claim_type'])}")
-        else:
-            st.markdown(unknown_md("None recorded – not researched ≠ no risk"))
-    with c3:
-        st.markdown(f"**Still unknown ({len(missing)})**")
-        if missing:
-            st.markdown(", ".join(FIELD_LABELS.get(m, m.title()) for m in missing))
-        else:
-            st.markdown(":green[Key fields complete]")
-    with c4:
-        st.markdown("**Thesis fit**")
-        st.markdown(fit["summary"])
-        for c in fit["checks"]:
-            icon = {"match": ":green[✓]", "no match": ":red[✗]", "unknown": ":gray[?]"}[c["result"]]
-            st.caption(f"{icon} {c['criterion']}: {c['value']}")
-        if not fit["checks"]:
-            st.page_link(PAGES["settings"], label="Set your criteria", icon=":material/tune:")
-    note = fresh["label"]
-    if pending:
-        note += f" · **{len(pending)} research update{'s' if len(pending) != 1 else ''} waiting for review** (Research tab)"
-    st.caption(note)
-
-
-# --- tabs ----------------------------------------------------------------------------------
-
 def _field_view(s, meta, field):
     value = repo.clean(s.get(field))
     m = meta.get(field, {})
@@ -256,30 +333,71 @@ def _overview(conn, s, meta):
                     st.error(str(e))
         return
 
+    _business_model(s)
+    st.markdown("#### Key milestones")
+    items = intel.timeline(conn, s, meta)
+    if items:
+        st.plotly_chart(charts.timeline_chart(items), config=charts.CONFIG, key=f"timeline_{sid}")
+        st.caption("Dated events, rounds and founding year from the record. Year-only dates sit mid-year. "
+                   "Add milestones in Traction & Funding.")
+    else:
+        empty_note("No dated milestones yet. Deep research looks for founding date, rounds and launches with "
+                   "sources; you can also add them in Traction & Funding.")
+    st.markdown("#### Company details")
     for group, fields in GROUPS.items():
-        st.markdown(f"#### {group}")
+        st.markdown(f"##### {group}")
         cols = st.columns(2, gap="large")
         for i, f in enumerate(fields):
             with cols[i % 2]:
                 _field_view(s, meta, f)
-    st.markdown("#### Notes")
-    st.markdown(s.get("notes") or unknown_md("No notes yet"))
-    if s.get("tags"):
-        st.markdown(" ".join(f":gray-badge[{t.strip()}]" for t in s["tags"].split(",") if t.strip()))
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        st.markdown("#### Thesis fit")
+        fit = thesis.evaluate_fit(s, thesis.active_profile(conn))
+        st.markdown(fit["summary"])
+        for c in fit["checks"]:
+            icon = {"match": ":green[✓]", "no match": ":red[✗]", "unknown": ":gray[?]"}[c["result"]]
+            st.caption(f"{icon} {c['criterion']}: {c['value']}")
+        if not fit["checks"]:
+            st.page_link(PAGES["settings"], label="Set your criteria", icon=":material/tune:")
+    with c2:
+        st.markdown("#### Notes")
+        st.markdown(s.get("notes") or unknown_md("No notes yet"))
+        if s.get("tags"):
+            st.markdown(" ".join(f":gray-badge[{t.strip()}]" for t in s["tags"].split(",") if t.strip()))
+
+
+def _business_model(s):
+    """Customer → product → revenue, from the record. Shown when at least two of the three are known."""
+    parts = [("Customers", s.get("target_customers")), ("Product", s.get("product") or s.get("one_liner")),
+             ("How it makes money", s.get("business_model"))]
+    known = sum(1 for _, v in parts if repo.clean(v))
+    st.markdown("#### Business model")
+    if known < 2:
+        empty_note("Customers, product and revenue model are not all recorded yet, so no model diagram is drawn.")
+        return
+    boxes = []
+    for label, value in parts:
+        text = html.escape(value) if repo.clean(value) else '<span class="muted">Unknown</span>'
+        boxes.append(f'<div class="flow-box"><div class="flow-label">{label}</div><div class="flow-text">{text}</div></div>')
+    st.markdown('<div class="flow">' + '<div class="flow-arrow">→</div>'.join(boxes) + "</div>", unsafe_allow_html=True)
 
 
 def _team(conn, s, founders):
     sid = s["id"]
     if not founders:
-        st.info("No founders recorded. The team is usually the first question in a partner discussion.")
-    for f in founders:
-        with st.container(border=True):
-            a, b = st.columns([5, 1])
+        empty_note("No founders recorded. The team is usually the first question in a partner discussion; deep "
+                   "research looks for founders with sources.", ":material/group:")
+    cols = st.columns(2, gap="medium")
+    for i, f in enumerate(founders):
+        with cols[i % 2], st.container(border=True):
+            a, b = st.columns([5, 1.1])
             with a:
-                link = f" · [profile]({f['profile_url']})" if f.get("profile_url") else ""
-                st.markdown(f"**{f['name']}** – {f.get('role') or unknown_md('role unknown')}{link} "
+                link = f" · [profile]({f['profile_url']})" if (f.get("profile_url") or "").startswith("http") else ""
+                st.markdown(f"**{f['name']}** · {f.get('role') or unknown_md('role unknown')}{link}  \n"
                             f"{claim_md(f.get('claim_type'))} {source_link(f.get('source_url'))}")
-                st.markdown(f"Experience: {f.get('experience') or unknown_md()}  \nEducation: {f.get('education') or unknown_md()}")
+                st.markdown(f":gray[Experience] {f.get('experience') or unknown_md('not recorded')}  \n"
+                            f":gray[Education] {f.get('education') or unknown_md('not recorded')}")
             with b:
                 with st.popover("Edit", width="stretch"):
                     with st.form(f"founder_edit_{f['id']}", border=False):
@@ -292,9 +410,9 @@ def _team(conn, s, founders):
                             repo.update_founder(conn, f["id"], name=name, role=role, experience=exp, education=edu,
                                                 profile_url=url)
                             st.rerun()
-                if st.button("Remove", key=f"fdel_{f['id']}", width="stretch"):
-                    repo.delete_founder(conn, f["id"])
-                    st.rerun()
+                    if st.button("Remove", key=f"fdel_{f['id']}", width="stretch"):
+                        repo.delete_founder(conn, f["id"])
+                        st.rerun()
     with st.expander("Add founder", icon=":material/person_add:", expanded=not founders):
         with st.form(f"founder_add_{sid}", clear_on_submit=True):
             c1, c2 = st.columns(2)
@@ -313,65 +431,20 @@ def _team(conn, s, founders):
                     st.error(str(e))
 
 
-def _signals(conn, s):
+def _research(conn, s, pending, counts):
     sid = s["id"]
-    sections = [("positive", "Positive signals", "Why this could work: team, traction, timing, edge."),
-                ("risk", "Risks / negative evidence", "Things that argue against investing – not just missing data."),
-                ("question", "Open questions", "What you still need to find out.")]
-    cols = st.columns(3, gap="medium")
-    for col, (kind, title, help_text) in zip(cols, sections):
-        with col:
-            st.markdown(f"**{title}**")
-            st.caption(help_text)
-            items = repo.list_evidence(conn, sid, kind)
-            if not items:
-                st.markdown(unknown_md("None yet"))
-            for e in items:
-                a, b = st.columns([6, 1])
-                a.markdown(f"{e['text']} {claim_md(e['claim_type'])} {source_link(e['source_url'])}")
-                if b.button("✕", key=f"ev_del_{e['id']}", help="Delete"):
-                    repo.delete_evidence(conn, e["id"])
-                    st.rerun()
-    with st.form(f"ev_add_{sid}", clear_on_submit=True):
-        st.markdown("**Add a signal, risk or question**")
-        c1, c2 = st.columns([1, 3])
-        kind = c1.selectbox("Type", ["positive", "risk", "question"],
-                            format_func={"positive": "Positive signal", "risk": "Risk", "question": "Open question"}.get)
-        text = c2.text_input("Text *")
-        c3, c4 = st.columns([1, 3])
-        claim = c3.selectbox("Basis", list(CLAIM_CHOICES), format_func=CLAIM_CHOICES.get)
-        url = c4.text_input("Source URL (optional)")
-        if st.form_submit_button("Add", type="primary"):
-            try:
-                repo.add_evidence(conn, sid, kind, text, claim, url)
-                if url:
-                    repo.add_source(conn, sid, url)
-                st.rerun()
-            except ValueError as e:
-                st.error(str(e))
-
-
-def _research(conn, s, pending):
-    sid = s["id"]
-
-    if pending:
-        st.markdown(f"#### Review proposed updates ({len(pending)})")
-        st.caption("Nothing from research enters the profile until you accept it. Unsourced money, customer and "
-                   "credential claims were already removed and kept as unknown.")
-        if st.button("Accept all that don't replace existing values", icon=":material/done_all:"):
-            accepted, skipped = research.accept_all_safe(conn, sid)
-            flash(f"Accepted {accepted}." + (f" {skipped} need individual review." if skipped else ""))
-            st.rerun()
-        for p in pending:
-            proposal_card(conn, p)
-        st.divider()
-
-    st.markdown("#### Run research")
-    run_controls(conn, s, ["quick", "deep", "market"], key=f"research_{sid}")
+    review_list(conn, sid, pending, REVIEW_TAB, "Company facts and founders from research. Fields you entered or "
+                                                "verified are protected.")
+    elsewhere = {t: n for t, n in counts.items() if t != REVIEW_TAB}
+    if elsewhere:
+        st.caption("Also waiting for review: " + ", ".join(f"{n} in {t}" for t, n in elsewhere.items()) + ".")
+    with st.container(border=True):
+        st.markdown("#### Run research")
+        run_controls(conn, s, ["quick", "deep", "market"], key=f"research_{sid}")
 
     runs = research.runs_for(conn, sid)
     if runs:
-        st.markdown("#### History")
+        st.markdown("#### Run history")
     for r in runs:
         label = "AI memo" if r["mode"] == "memo" else MODES.get(r["mode"], {}).get("label", r["mode"])
         icon = {"succeeded": "✅", "partial": "🟡", "failed": "❌", "interrupted": "⏸️", "running": "⏳"}.get(r["status"], "•")
@@ -393,6 +466,7 @@ def _research(conn, s, pending):
                 st.markdown("**Reported unknown:** " + ", ".join(notes["unknowns"]))
             if notes.get("retrieved_urls"):
                 st.markdown("**Pages consulted:** " + " · ".join(source_link(u) for u in notes["retrieved_urls"][:20]))
+
 
 
 def _brief(conn, s):
@@ -478,18 +552,23 @@ def _memo_button(conn, s, replaces: bool):
         st.rerun()
 
 
-def _sources_history(conn, s):
+def _sources(conn, s):
     sid = s["id"]
-    c1, c2 = st.columns([1.3, 1], gap="large")
+    c1, c2 = st.columns([1.5, 1], gap="large")
     with c1:
-        st.markdown("#### Sources")
-        sources = repo.list_sources(conn, sid)
-        if not sources:
+        index = intel.source_index(conn, sid)
+        st.markdown(f"#### Sources ({len(index)})")
+        st.caption("Every page the record cites, with what it supports. Pages only consulted by a run are listed "
+                   "in that run's history on the Research tab.")
+        if not index:
             st.markdown(unknown_md("No sources saved"))
-        for src in sources:
-            a, b = st.columns([8, 1])
-            a.markdown(f"[{src['title'] or src['url']}]({src['url']})  \n:gray[{src.get('note') or ''} · {src['added_at'][:10]}]")
-            if b.button("✕", key=f"src_del_{src['id']}", help="Remove source"):
+        for src in index:
+            a, b = st.columns([9, 1], vertical_alignment="center")
+            title = src.get("title") or repo.domain_of(src["url"]) or src["url"]
+            supports = ", ".join(src["supports"][:6]) + (" …" if len(src["supports"]) > 6 else "")
+            a.markdown(f"[{title}]({src['url']}) :gray[{repo.domain_of(src['url']) or ''}]  \n"
+                       + (f":gray[Supports: {supports}]" if supports else ":gray[Saved, not cited by any finding]"))
+            if src.get("id") and b.button("✕", key=f"src_del_{src['id']}", help="Remove source"):
                 repo.delete_source(conn, src["id"])
                 st.rerun()
         with st.form(f"src_add_{sid}", clear_on_submit=True):

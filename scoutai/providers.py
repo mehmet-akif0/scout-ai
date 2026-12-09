@@ -21,6 +21,11 @@ CLAIM_TYPES = ["sourced_fact", "company_reported", "ai_interpretation"]
 
 _SOURCE_LIST = {"type": "array", "items": {"type": "string"}}
 
+# Canonical metric kinds the model may report. The display name is derived from the kind and the
+# period (e.g. revenue + "2025" -> "Revenue (annual)"), so charts never mix definitions.
+METRIC_KINDS = ["revenue", "arr", "mrr", "gmv", "paying_customers", "users", "employees", "revenue_growth", "other"]
+EVENT_KIND_ENUM = ["founding", "product", "partnership", "team", "customer", "other"]
+
 OUTPUT_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -52,10 +57,46 @@ OUTPUT_SCHEMA = {
                 "kind": {"type": "string", "enum": ["positive", "risk"]}, "text": {"type": "string"},
                 "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
             }}},
+        "metrics": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["metric", "label", "value", "unit", "period", "claim_type", "source_urls", "evidence_quote"],
+            "properties": {
+                "metric": {"type": "string", "enum": METRIC_KINDS}, "label": {"type": "string"},
+                "value": {"type": "number"}, "unit": {"type": "string"}, "period": {"type": "string"},
+                "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
+                "evidence_quote": {"type": "string"},
+            }}},
+        "funding_rounds": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["round", "date", "amount", "currency", "investors", "claim_type", "source_urls",
+                         "evidence_quote"],
+            "properties": {
+                "round": {"type": "string"}, "date": {"type": "string"},
+                "amount": {"anyOf": [{"type": "number"}, {"type": "null"}]}, "currency": {"type": "string"},
+                "investors": {"type": "array", "items": {"type": "string"}},
+                "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
+                "evidence_quote": {"type": "string"},
+            }}},
+        "events": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["date", "title", "kind", "claim_type", "source_urls"],
+            "properties": {
+                "date": {"type": "string"}, "title": {"type": "string"},
+                "kind": {"type": "string", "enum": EVENT_KIND_ENUM},
+                "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
+            }}},
+        "risks": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["risk", "basis", "question", "claim_type", "source_urls"],
+            "properties": {
+                "risk": {"type": "string"}, "basis": {"type": "string"}, "question": {"type": "string"},
+                "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
+            }}},
         "unknowns": {"type": "array", "items": {"type": "string"}},
         "open_questions": {"type": "array", "items": {"type": "string"}},
     },
 }
+OUTPUT_SCHEMA["required"] = OUTPUT_SCHEMA["required"] + ["metrics", "funding_rounds", "events", "risks"]
 
 SYSTEM_PROMPT = """You are a research assistant for a venture capital scout evaluating an early-stage startup.
 Use web search to find public information about the company named by the user, then return JSON matching the schema.
@@ -67,7 +108,14 @@ Rules:
 - evidence_quote: a short quote (under 25 words) from the source supporting the value, or "" for interpretations.
 - Be concise: values are one or two sentences. Use "" rather than "unknown" placeholders - just omit the entry.
 - If you cannot find the company or results are ambiguous (several companies with this name), say so in "summary" and return only what you are confident is the right company.
-- Focus on fields listed as unknown in the request; for fields already known, only report a value if a source contradicts or updates it."""
+- Focus on fields listed as unknown in the request; for fields already known, only report a value if a source contradicts or updates it.
+
+Structured data (these feed charts, so precision matters more than coverage):
+- "metrics": one entry per number a page states, e.g. ARR, MRR, revenue, paying customers, users, headcount. value is the plain number (25000000, not "25M"); unit is the currency code (USD, EUR, TRY, GBP) for money, "%" for growth, otherwise what is counted ("customers", "users", "employees"). period is when the number applies: "2025" for a full-year figure, "2025-Q3" for a quarter, "2025-06" for a monthly figure or a count as of that month. Use the date of the statement if the page gives no other. Never convert currencies, annualise, or compute values. Use metric "revenue_growth" only for a growth rate a page states, with its period. Use "other" with a label for anything else.
+- "funding_rounds": rounds a page reports. date as "2025-03-14", "2025-03" or "2025". amount is the plain number in the stated currency, or null if undisclosed. investors as named on the page. Do not list a round you cannot source.
+- "events": dated milestones a page reports (launch, partnership, key hire, large customer, founding). Short title, no numbers that the page does not state.
+- "risks": material risks for an investor. risk = the risk in one sentence; basis = what it rests on (the fact or observation, with its source in source_urls if any); question = what the scout should ask the founders to confirm or rule it out. A risk without a source is claim_type "ai_interpretation".
+- Use "signals" only for positive signals (kind "positive")."""
 
 
 MARKET_SCHEMA = {
@@ -78,11 +126,13 @@ MARKET_SCHEMA = {
         "summary": {"type": "string"},
         "competitors": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
-            "required": ["name", "website", "description", "difference", "claim_type", "source_urls"],
+            "required": ["name", "website", "description", "difference", "target_customers", "business_model",
+                         "pricing", "claim_type", "source_urls"],
             "properties": {
                 "name": {"type": "string"}, "website": {"type": "string"}, "description": {"type": "string"},
-                "difference": {"type": "string"}, "claim_type": {"type": "string", "enum": CLAIM_TYPES},
-                "source_urls": _SOURCE_LIST,
+                "difference": {"type": "string"}, "target_customers": {"type": "string"},
+                "business_model": {"type": "string"}, "pricing": {"type": "string"},
+                "claim_type": {"type": "string", "enum": CLAIM_TYPES}, "source_urls": _SOURCE_LIST,
             }}},
         "market_inputs": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
@@ -103,6 +153,8 @@ Use web search, then return JSON matching the schema.
 Competitors:
 - List up to 8 direct or close competitors (companies selling a similar product to similar customers). Prefer companies active in the same geography, then notable global ones.
 - description: one sentence on what the competitor does. difference: one sentence on how the startup differs, or "" if unclear.
+- target_customers: who it sells to; business_model: how it charges (e.g. "per-seat subscription"); "" if unclear.
+- pricing: only a price stated on a page you read (e.g. "from $49 per user per month, pricing page"); otherwise "".
 - Do not state funding, revenue, user or customer numbers for competitors.
 - source_urls: pages you actually read that show the competitor and what it does. If you name a competitor from general knowledge without a page, use claim_type "ai_interpretation" and no URLs.
 
@@ -216,6 +268,7 @@ class AnthropicProvider:
     name = "anthropic"
 
     def __init__(self, model: str | None = None, client=None, api_key: str | None = None):
+        self.progress = None  # optional callable(str): set by research.start_research to report real stages
         self.model = model or os.environ.get("SCOUTAI_MODEL", DEFAULT_MODEL)
         self._client = client  # injected in tests
         self._api_key = api_key or None  # per-session key; never stored or logged
@@ -284,6 +337,9 @@ class AnthropicProvider:
                 stu = getattr(usage, "server_tool_use", None)
                 totals["search"] += (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
                 retrieved |= _collect_urls(response.content)
+                if self.progress:
+                    self.progress(f"{totals['search']} web search{'es' if totals['search'] != 1 else ''} run, "
+                                  f"{len(retrieved)} page{'s' if len(retrieved) != 1 else ''} retrieved so far")
                 if response.stop_reason != "pause_turn":
                     break
                 messages = [messages[0], {"role": "assistant", "content": response.content}]
@@ -394,10 +450,12 @@ class DemoProvider:
                     "competitors": [
                         {"name": "Demo Rival One", "website": "https://example.com/rival-one",
                          "description": "Sells a similar product to the same customers (demo).",
-                         "difference": "Focuses on larger companies (demo).", "claim_type": "company_reported",
-                         "source_urls": [url]},
+                         "difference": "Focuses on larger companies (demo).", "target_customers": "Enterprises (demo)",
+                         "business_model": "Annual licence (demo)", "pricing": "From $99 a month (demo)",
+                         "claim_type": "company_reported", "source_urls": [url]},
                         {"name": "Demo Rival Two", "website": "", "description": "Named without a source (demo).",
-                         "difference": "", "claim_type": "ai_interpretation", "source_urls": []},
+                         "difference": "", "target_customers": "", "business_model": "", "pricing": "$10 (unsourced)",
+                         "claim_type": "ai_interpretation", "source_urls": []},
                     ],
                     "market_inputs": [
                         {"input": "customers", "value": 120000, "description": "Demo segment size",
@@ -422,7 +480,30 @@ class DemoProvider:
                      "claim_type": "sourced_fact", "source_urls": [], "evidence_quote": ""},
                 ],
                 "founders": [], "signals": [
-                    {"kind": "risk", "text": "Demo risk: crowded category.", "claim_type": "ai_interpretation",
+                    {"kind": "positive", "text": "Demo signal: pilot customers named on the company site.",
+                     "claim_type": "company_reported", "source_urls": [url]}],
+                "metrics": [
+                    {"metric": "arr", "label": "", "value": 1200000, "unit": "USD", "period": "2026-06",
+                     "claim_type": "company_reported", "source_urls": [url], "evidence_quote": "demo: $1.2M ARR"},
+                    {"metric": "arr", "label": "", "value": 700000, "unit": "USD", "period": "2025-12",
+                     "claim_type": "company_reported", "source_urls": [url], "evidence_quote": "demo: $700K ARR"},
+                    {"metric": "revenue", "label": "", "value": 5000000, "unit": "USD", "period": "2026",
+                     "claim_type": "ai_interpretation", "source_urls": [], "evidence_quote": ""},
+                ],
+                "funding_rounds": [
+                    {"round": "Seed", "date": "2025-04", "amount": 3000000, "currency": "USD",
+                     "investors": ["Demo Ventures"], "claim_type": "sourced_fact", "source_urls": [url],
+                     "evidence_quote": "demo: raised $3M seed"},
+                    {"round": "Pre-seed", "date": "2024", "amount": None, "currency": "", "investors": [],
+                     "claim_type": "company_reported", "source_urls": [url], "evidence_quote": ""},
+                ],
+                "events": [
+                    {"date": "2025-09", "title": "Public launch (demo)", "kind": "product",
+                     "claim_type": "company_reported", "source_urls": [url]},
+                ],
+                "risks": [
+                    {"risk": "Demo risk: crowded category.", "basis": "Several similar products exist (demo).",
+                     "question": "What do customers switch from, and why?", "claim_type": "ai_interpretation",
                      "source_urls": []}],
                 "unknowns": ["revenue", "customers"],
                 "open_questions": ["Who are the paying customers today?"],

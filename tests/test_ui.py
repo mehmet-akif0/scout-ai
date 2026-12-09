@@ -134,7 +134,7 @@ def test_profile_with_market_and_traction_data(env, monkeypatch):
     traction.add_metric(env, sid, "Paying customers", "2026-02", 1000)
     at = page("profile", monkeypatch, id=str(sid))
     assert not at.exception, at.exception
-    assert any(m.label == "TAM" and m.value == "$72M" for m in at.metric)
+    assert any("TAM $72M" in c.value for c in at.caption)  # market size computed, shown as text and chart
     assert any(m.label == "Paying customers" for m in at.metric)
     assert any("Conflict" in m.value and "9,000" in m.value for m in at.markdown)  # profile vs traction data
 

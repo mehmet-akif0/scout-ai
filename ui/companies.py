@@ -110,16 +110,25 @@ def render():
     statuses = c3.multiselect("Status", pipeline.STATUSES, placeholder="Any status", label_visibility="collapsed",
                               key="status_filter")
     with st.expander("More filters"):
-        f1, f2, f3, f4 = st.columns(4)
+        f1, f2, f3, f4, f5 = st.columns(5)
         sectors = f1.multiselect("Sector", repo.distinct_values(conn, "sector"))
         geos = f2.multiselect("Geography", repo.distinct_values(conn, "geography"))
         stages = f3.multiselect("Stage", repo.distinct_values(conn, "stage"))
         tag = f4.selectbox("Tag", [""] + repo.all_tags(conn))
+        research_filter = f5.selectbox("Research", ["Any", "Findings to review", "Not researched yet",
+                                                    "Researched"])
 
     coll_id = coll_by_name.get(coll_name)
     rows = repo.list_startups(conn, search=search, status=statuses, sector=sectors, geography=geos, stage=stages,
                               collection_id=coll_id, tag=tag or None)
     total = conn.execute("SELECT COUNT(*) FROM startups").fetchone()[0]
+    info = research.research_overview(conn)
+    if research_filter == "Findings to review":
+        rows = [r for r in rows if (info.get(r["id"]) or {}).get("pending")]
+    elif research_filter == "Not researched yet":
+        rows = [r for r in rows if not (info.get(r["id"]) or {}).get("last")]
+    elif research_filter == "Researched":
+        rows = [r for r in rows if (info.get(r["id"]) or {}).get("last")]
     if total == 0:
         st.info("No startups yet. Add one above, or import a CSV from **Import / Export**.")
         return
@@ -140,6 +149,8 @@ def render():
         "Next action": (("⚠ " if r["next_action_due"] and r["next_action_due"] <= today else "") + (r["next_action"] or "")),
         "Due": r["next_action_due"] or "",
         "Profile": "{}/{}".format(*repo.completeness(r, [None] * founder_counts.get(r["id"], 0))),
+        "Last research": ((info.get(r["id"]) or {}).get("last") or "")[:10] or "Never",
+        "To review": (info.get(r["id"]) or {}).get("pending") or None,
         "Tags": r["tags"] or "",
     } for r in rows])
 
@@ -148,7 +159,7 @@ def render():
                                 label_visibility="collapsed", width="stretch")
     if view != "Table":
         k1.caption(f"{len(rows)} of {total} companies. Switch to Table to select several and act on them.")
-        st.markdown(company_cards(rows), unsafe_allow_html=True)
+        st.markdown(company_cards(rows, info), unsafe_allow_html=True)
         return
     k1.caption(f"{len(rows)} of {total} companies. Select rows to act on them.")
     event = st.dataframe(
@@ -159,6 +170,7 @@ def render():
             "One-liner": st.column_config.TextColumn(width="medium"),
             "Profile": st.column_config.TextColumn(help="Key fields filled in (founders, one-liner, sector, "
                                                          "geography, stage, model, product, customers, traction, funding)"),
+            "To review": st.column_config.NumberColumn(help="Research findings waiting for your review", format="%d"),
         },
         height=min(38 * (len(df) + 1) + 4, 560),
     )

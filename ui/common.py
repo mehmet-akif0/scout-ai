@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from scoutai import db, market, pipeline, providers, repo, research, traction
+from scoutai import db, funding, market, pipeline, providers, repo, research, traction
 from scoutai.providers import public_demo
 from scoutai.research import CLAIM_LABELS
 
@@ -265,7 +265,9 @@ def hero_today(greeting: str, date_text: str, summary: str, counts: dict[str, in
 
 
 def hero_profile(s: dict, links: list[tuple[str, str]]) -> str:
-    facts = [s.get("sector"), s.get("geography"), s.get("stage"), s.get("business_model")]
+    place = ", ".join(dict.fromkeys(p for p in (s.get("hq_city"), s.get("geography")) if p))
+    founded = f"Founded {s['founded_year']}" if s.get("founded_year") else None
+    facts = [s.get("sector"), place, s.get("stage"), s.get("business_model"), founded]
     chips = "".join(f'<span class="chip">{_esc(f)}</span>' for f in facts if f)
     chips += "".join(f'<a class="chip link" href="{_esc(u)}" target="_blank" rel="noopener">{_esc(t)}</a>'
                      for t, u in links)
@@ -278,17 +280,24 @@ def hero_profile(s: dict, links: list[tuple[str, str]]) -> str:
             f'{stage_track_position(s.get("status"))}</section>')
 
 
-def company_cards(rows: list[dict]) -> str:
-    """A gallery of companies: a coloured tile per company, then name, one-liner and status."""
+def company_cards(rows: list[dict], research_info: dict | None = None) -> str:
+    """A gallery of companies: a coloured tile per company, then name, one-liner, status and research state."""
     cards = []
+    research_info = research_info or {}
     for s in rows:
+        info = research_info.get(s["id"]) or {}
+        meta = [f'Researched {_esc(info["last"][:10])}' if info.get("last") else "Not researched"]
+        if info.get("pending"):
+            meta.append(f'<b>{int(info["pending"])} to review</b>')
+        meta_html = f'<div class="card-meta">{" · ".join(meta)}</div>'
         sector = _esc(s.get("sector") or "Sector unknown")
         line = _esc(s.get("one_liner") or "No one-liner yet")
         cards.append(
             f'<a class="card" href="profile?id={int(s["id"])}" target="_self">'
             f'<div class="card-art" style="--t:{tone_for(s)}"><span class="card-initials">{_esc(initials(s["name"]))}'
             f'</span><span class="card-sector">{sector}</span></div>'
-            f'<div class="card-body"><h3>{_esc(s["name"])}</h3><p>{line}</p>{status_pill(s.get("status"))}</div></a>')
+            f'<div class="card-body"><h3>{_esc(s["name"])}</h3><p>{line}</p>{status_pill(s.get("status"))}{meta_html}'
+            '</div></a>')
     return f'<div class="cards">{"".join(cards)}</div>'
 
 
@@ -355,6 +364,30 @@ def seed_public_demo(conn) -> None:
                                       [310, 335, 372, 401, 430, 468]):
         traction.add_metric(conn, lumen, "MRR", period, mrr, "USD", "company_reported")
         traction.add_metric(conn, lumen, "Paying customers", period, customers, None, "company_reported")
+    # Fictional funding, milestones, team and risks: every value is invented and labelled as a sample.
+    deck = "https://example.com/lumen/deck-sample"
+    repo.update_startup(conn, lumen, {
+        "target_customers": "Owners of small Turkish businesses without an in-house accountant (fictional)",
+        "product": "Connects bank feeds and e-invoices, then keeps the books automatically (fictional)",
+        "founded_year": "2023", "hq_city": "Istanbul"}, origin="import", claim_type="company_reported",
+        source_url=deck, verified=False)
+    funding.add_round(conn, lumen, "Pre-seed", "2023", None, None, "Angels (fictional)", "company_reported", deck)
+    funding.add_round(conn, lumen, "Seed", "2025-04", 2500000, "USD", "Sample Ventures (fictional)",
+                      "company_reported", deck)
+    funding.add_event(conn, lumen, "2024-02", "Public launch (fictional)", "product", "company_reported", deck)
+    funding.add_event(conn, lumen, "2025-09", "Bank partnership pilot (fictional)", "partnership",
+                      "company_reported", deck)
+    repo.add_founder(conn, lumen, "Sample Co-founder", "CTO", None, "Former payments engineer (fictional)")
+    repo.add_evidence(conn, lumen, "positive", "Customer count grew every month in the sample period",
+                      "company_reported", deck)
+    repo.add_evidence(conn, lumen, "risk", "Depends on access to bank data feeds", "user_note",
+                      basis="Product works only with connected bank accounts (sample deck)",
+                      follow_up="Which banks are connected today, and on what contract terms?")
+    repo.add_evidence(conn, lumen, "question", "What is monthly logo churn?", "user_note")
+    for c in market.list_competitors(conn, lumen):
+        market.update_competitor(conn, c["id"], target_customers="Accounting firms (fictional)"
+                                 if c["name"].startswith("Ledgerly") else "Freelancers and micro shops (fictional)",
+                                 business_model="B2B SaaS")
 
 
 CSS = """
@@ -450,6 +483,8 @@ a.card:hover {transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(11
 .card-body p {font-size: .9rem; line-height: 1.4; color: var(--muted); margin: 0; flex: 1;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;}
 .card-body .pill {align-self: flex-start;}
+.card-meta {font-size: .78rem; color: var(--muted);}
+.card-meta b {color: var(--brass); font-weight: 600;}
 
 /* Today: quiet rows */
 [class*="st-key-row_"] {border-bottom: 1px solid var(--line); padding: .2rem 0 .6rem;}
@@ -461,7 +496,50 @@ a.card:hover {transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(11
 [class*="st-key-brief_read"] p, [class*="st-key-brief_read"] li {
   font-family: var(--serif); font-size: 1.14rem; line-height: 1.62; color: var(--ink);}
 
+/* Profile dashboard: snapshot card */
+[class*="st-key-snapshot_"] {background: var(--card);}
+[class*="st-key-snapshot_"] h6 {font-size: .78rem !important; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted) !important; font-weight: 600 !important; padding: .2rem 0 .1rem !important;}
+[class*="st-key-review_"] {background: #FFF9EC; border-color: #E9D6A6 !important;}
+
+/* Key metric cards */
+.kpis {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: .2rem 0 1.1rem;}
+.kpi {background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .85rem 1rem .8rem;
+  display: flex; flex-direction: column; gap: .2rem; min-width: 0;}
+.kpi-label {font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600;}
+.kpi-value {font-family: var(--serif); font-size: 2rem; line-height: 1.1; color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere;}
+.kpi-value.long {font-family: inherit; font-size: 1rem; line-height: 1.35; padding-top: .3rem;}
+.kpi-sub {font-size: .82rem; color: var(--muted);}
+.kpi-foot {display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .25rem;}
+.kpi-note {font-size: .74rem; color: var(--muted); line-height: 1.35; margin-top: .15rem;}
+.kpi.missing {background: transparent; border-style: dashed;}
+.kpi.missing .kpi-value {color: #B9B2A3;}
+.kpi a.src {font-size: .76rem; color: var(--forest); text-decoration: none; border-bottom: 1px solid rgba(15,90,68,.3);}
+.kpi a.src:hover {border-bottom-color: var(--forest);}
+
+/* Evidence types: the same colours as the chart markers and badges */
+.ev {font-size: .7rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap;}
+.ev-sourced {color: #2D5F8A; background: rgba(45,95,138,.1);}
+.ev-company {color: #8A6420; background: rgba(183,134,43,.14);}
+.ev-ai {color: #6A4C93; background: rgba(106,76,147,.11);}
+.ev-user {color: var(--muted); background: rgba(110,106,96,.1);}
+.ev-verified {color: var(--forest); background: rgba(15,90,68,.11);}
+
+/* Business model flow */
+.flow {display: flex; align-items: stretch; gap: .5rem; margin: .2rem 0 1rem;}
+.flow-box {flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: .7rem .9rem;}
+.flow-label {font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600;}
+.flow-text {font-size: .92rem; line-height: 1.4; margin-top: .2rem;}
+.flow-text .muted {color: #B9B2A3; font-style: italic;}
+.flow-arrow {display: flex; align-items: center; color: var(--forest); font-size: 1.3rem;}
+
+@media (max-width: 1000px) {.kpis {grid-template-columns: repeat(2, minmax(0, 1fr));}}
+
 @media (max-width: 760px) {
+  .flow {flex-direction: column;}
+  .flow-arrow {transform: rotate(90deg); justify-content: center;}
   .hero {padding: 1.4rem 1.2rem 1.2rem; border-radius: 16px;}
   .hero .hero-title, .hero.profile .hero-title {font-size: 2.1rem;}
   .hero-top {flex-direction: column; gap: .3rem;}

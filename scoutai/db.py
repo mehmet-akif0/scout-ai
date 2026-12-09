@@ -15,7 +15,7 @@ from pathlib import Path
 
 DEFAULT_DB_PATH = Path(os.environ.get("SCOUTAI_DB", Path(__file__).resolve().parent.parent / "data" / "scoutai.db"))
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # Every profile column on `startups`, in display order. Used both for creating
 # the table and for adding missing columns to databases made by older versions.
@@ -197,11 +197,46 @@ CREATE TABLE IF NOT EXISTS metrics (
     created_at TEXT,
     UNIQUE (startup_id, metric, period)
 );
+CREATE TABLE IF NOT EXISTS funding_rounds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+    round TEXT NOT NULL,
+    announced TEXT,
+    amount REAL,
+    currency TEXT,
+    investors TEXT,
+    claim_type TEXT DEFAULT 'user_note',
+    source_url TEXT,
+    evidence_quote TEXT,
+    origin TEXT,
+    created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS timeline_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+    happened TEXT NOT NULL,
+    title TEXT NOT NULL,
+    kind TEXT,
+    claim_type TEXT DEFAULT 'user_note',
+    source_url TEXT,
+    origin TEXT,
+    created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_rounds_startup ON funding_rounds(startup_id);
+CREATE INDEX IF NOT EXISTS idx_events_startup ON timeline_events(startup_id);
 CREATE INDEX IF NOT EXISTS idx_competitors_startup ON competitors(startup_id);
 CREATE INDEX IF NOT EXISTS idx_startups_status ON startups(status);
 CREATE INDEX IF NOT EXISTS idx_runs_startup ON research_runs(startup_id, mode, status);
 CREATE INDEX IF NOT EXISTS idx_props_startup ON research_proposals(startup_id, status);
 """
+
+# Columns added to existing tables after they were first released. Added with ALTER TABLE,
+# never by recreating the table, so older databases keep every row.
+EXTRA_COLUMNS: dict[str, dict[str, str]] = {
+    "evidence": {"basis": "TEXT", "follow_up": "TEXT"},
+    "competitors": {"target_customers": "TEXT", "business_model": "TEXT", "pricing": "TEXT"},
+    "metrics": {"evidence_quote": "TEXT", "origin": "TEXT"},
+}
 
 # Status names used by earlier versions (or by hand-edited CSVs) mapped onto the
 # current pipeline. Unknown values are kept as-is so nothing is silently lost.
@@ -285,6 +320,11 @@ def migrate(conn: sqlite3.Connection, path: str = ":memory:") -> None:
                 f"UPDATE startups SET name = {legacy_name} WHERE (name IS NULL OR name = '') AND {legacy_name} IS NOT NULL"
             )
         conn.executescript(TABLES_SQL)
+        for table, cols in EXTRA_COLUMNS.items():
+            have = _columns(conn, table)
+            for col, decl in cols.items():
+                if col not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
 
         # Backfill stable identifiers and timestamps.
         for row in conn.execute("SELECT id FROM startups WHERE uid IS NULL OR uid = ''").fetchall():

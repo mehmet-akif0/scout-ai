@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 
 import streamlit as st
 
-from scoutai import logos, pipeline, repo, research
+from scoutai import examples, logos, pipeline, repo, research
 from ui.common import (PAGES, company_cards, due_md, facts_chips, flash, get_conn, hero_today, load_samples,
                        profile_link, status_md, unknown_md)
 
@@ -16,12 +16,17 @@ def _empty_state(conn):
                            "discussions.", {}), unsafe_allow_html=True)
     with st.container(border=True):
         st.markdown("#### Get started")
-        c1, c2, c3 = st.columns(3)
+        c1, c2, c3, c4 = st.columns(4)
         c1.page_link(PAGES["companies"], label="Add your first startup", icon=":material/add:")
         c2.page_link(PAGES["data"], label="Import a CSV", icon=":material/upload:")
         if c3.button("Load 3 fictional samples", icon=":material/science:"):
             load_samples(conn)
             flash("Sample startups added. They're tagged “sample” – delete them anytime.")
+            st.rerun()
+        if c4.button("Load Borusan example deals", icon=":material/description:",
+                     help="Flai, Ironloop and HAPTOS with VC case-study memos, deal terms and IC questions"):
+            examples.load(conn)
+            flash("Flai, Ironloop and HAPTOS added with their memos. They're tagged “example”.")
             st.rerun()
 
 

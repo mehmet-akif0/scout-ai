@@ -373,17 +373,17 @@ class AnthropicProvider:
                               partial_reason="Search limit reached before the model finished." if partial else None,
                               **result_kw)
 
-    def write_memo(self, prompt: str) -> ProviderResult:
-        return _memo_call(self, prompt)
+    def write_memo(self, prompt: str, system: str | None = None) -> ProviderResult:
+        return _memo_call(self, prompt, system)
 
 
-def _memo_call(provider, prompt: str) -> ProviderResult:
+def _memo_call(provider, prompt: str, system: str | None = None) -> ProviderResult:
     import anthropic
 
     client = provider._client_or_raise()
     try:
         response = client.messages.create(
-            model=provider.model, max_tokens=MEMO_MAX_TOKENS, system=MEMO_SYSTEM,
+            model=provider.model, max_tokens=MEMO_MAX_TOKENS, system=system or MEMO_SYSTEM,
             messages=[{"role": "user", "content": prompt}], output_config={"effort": "medium"})
     except anthropic.AuthenticationError:
         raise MissingCredentials("The Anthropic API key was rejected. Check the key and try again.")
@@ -511,7 +511,11 @@ class DemoProvider:
             retrieved_urls={url}, web_searches=0, model=self.model)
 
 
-    def write_memo(self, prompt: str) -> ProviderResult:
+    def write_memo(self, prompt: str, system: str | None = None) -> ProviderResult:
+        if system and system.startswith("You are a skeptical partner"):
+            return ProviderResult(data={"memo": DEMO_IC}, model=self.model)
+        if system and "VERDICT:" in system:
+            return ProviderResult(data={"memo": DEMO_CASE_STUDY}, model=self.model)
         memo = """## What does the company do?
 DEMO MEMO - generated offline, not real analysis. The company reports a demo product [1].
 
@@ -539,6 +543,45 @@ Claims 4,200 users [1].
 ## Recommended next step
 Complete basic research."""
         return ProviderResult(data={"memo": memo}, model=self.model)
+
+
+DEMO_CASE_STUDY = """## Situational overview
+- DEMO MEMO - generated offline, not real analysis. The company reports a demo product [1].
+  - Deal terms not entered yet
+## Recommendations
+- **Take a first meeting before deciding:**
+  - ✔ The company reports early users [1]
+  - ✘ No independent evidence of traction yet
+VERDICT: Market | orange | Insufficient evidence
+- No market sizing in the record
+VERDICT: Traction | orange | Early, company-reported only
+- Claims 4,200 users [1]
+VERDICT: Margins | orange | Insufficient evidence
+- No pricing or cost data recorded
+VERDICT: Organizational | orange | Insufficient evidence
+- No founders recorded
+VERDICT: Strategic fit | green | A group business could pilot it
+- Per the corporate fit lines
+VERDICT: Forward Plans | orange | Insufficient evidence
+- Ask for the 18-month plan
+## Exit Valuation Analysis
+VERDICT: Comparables and Valuation | gray | Not assessed in demo mode
+- Demo only
+VERDICT: Timing | gray | Not assessed in demo mode
+- Demo only
+VERDICT: Strategic buyers | gray | Not assessed in demo mode
+- Demo only"""
+
+DEMO_IC = """Q: DEMO - What do customers switch from, and why now?
+A: Not in the record yet: ask for three customer references.
+Q: Is the valuation supported by traction?
+A: Deal terms not entered yet.
+Q: Which group business would pilot it first?
+A: See the corporate fit result.
+Q: What does the team lack?
+A: Not in the record yet: no founders recorded.
+Q: Who buys this company in 7 years?
+A: Not in the record yet: map acquirers in diligence."""
 
 
 def public_demo() -> bool:

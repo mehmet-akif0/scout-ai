@@ -259,6 +259,9 @@ def memo_context(conn, startup_id: int) -> tuple[str, list[str], str]:
         for e in items:
             lines.append(f"- {e['text']}{label(e['claim_type'])}{ref(e['source_url'])}")
     lines += _analysis_lines(conn, startup_id, ref, label)
+    from . import cvc, returns
+    lines += cvc.context_lines(conn, startup_id)
+    lines += returns.context_lines(conn, startup_id)
     if s.get("notes"):
         lines.append(f"\nScout's notes: {s['notes']}")
     fit = thesis.evaluate_fit(s, thesis.active_profile(conn))
@@ -272,7 +275,10 @@ def memo_context(conn, startup_id: int) -> tuple[str, list[str], str]:
     lines.append("\nSources:")
     lines += [f"[{i}] {u}" for i, u in enumerate(sources, 1)] or ["(none)"]
     prompt = "\n".join(lines)
-    return prompt, sources, hashlib.sha256(prompt.encode()).hexdigest()[:16]
+    from . import templates
+    style = templates.get_choice(conn)
+    style += "|" + templates.get_custom(conn) if style == "custom" else ""
+    return prompt, sources, hashlib.sha256((prompt + "|" + style).encode()).hexdigest()[:16]
 
 
 def _analysis_lines(conn, startup_id: int, ref, label) -> list[str]:
@@ -423,8 +429,10 @@ def generate_memo(conn, startup_id: int, provider, force: bool = False) -> int:
                           result.input_tokens if result else None, result.output_tokens if result else None,
                           result.model if result else None, run_id))
 
+    from . import templates
+    system, extra, style_label = templates.build(conn)
     try:
-        result = provider.write_memo(prompt)
+        result = provider.write_memo(prompt) if system is None else provider.write_memo(prompt + extra, system=system)
     except ProviderError as e:
         finish("failed", e.user_message)
         return run_id
@@ -433,8 +441,12 @@ def generate_memo(conn, startup_id: int, provider, force: bool = False) -> int:
         return run_id
 
     memo, warnings = check_memo(result.data.get("memo", ""), prompt, len(sources))
+    memo = templates.format_verdicts(memo)
     s = repo.get_startup(conn, startup_id)
+    style_note = "" if system is None else f" · {style_label} format"
     parts = [f"# {s['name']} — Investment memo",
+             f"_AI-drafted {date.today().isoformat()} from the ScoutAI record only{style_note} · figures marked "
+             f"(est.) are the scout's assumptions · review before sharing_" if system else
              f"_AI-drafted {date.today().isoformat()} from the ScoutAI record only · review before sharing_", "",
              memo.strip()]
     if warnings:
@@ -447,4 +459,85 @@ def generate_memo(conn, startup_id: int, provider, force: bool = False) -> int:
     brief.save_brief(conn, startup_id, "\n".join(parts) + "\n", generated=True)
     finish("partial" if result.partial else "succeeded", result.partial_reason,
            {"context_hash": h, "warnings": warnings}, result)
+    return run_id
+
+
+# --- IC prep: the hardest partner questions ----------------------------------------------
+
+IC_SYSTEM = """You are a skeptical partner on {fund}'s investment committee. A scout is bringing this company.
+Using ONLY the facts provided (and the scout's memo, if given), write the five hardest questions you would ask,
+one each on: valuation and deal terms, competition, {fit_topic}, team, and exit.
+Answer each the way a well-prepared scout would, using only the facts, with their bracketed source numbers.
+Where the record cannot answer, the answer starts with "Not in the record yet:" and says what to find out in diligence.
+Format exactly, with no other text:
+Q: <question, under 25 words>
+A: <answer, under 60 words>"""
+IC_MAX = 5
+
+
+def parse_ic(text: str) -> list[dict]:
+    items, current = [], None
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if line[:2].upper() == "Q:":
+            current = {"q": line[2:].strip(), "a": ""}
+            items.append(current)
+        elif line[:2].upper() == "A:" and current is not None:
+            current["a"] = line[2:].strip()
+        elif current is not None and line and current["a"]:
+            current["a"] += " " + line
+    return [i for i in items if i["q"]][:IC_MAX]
+
+
+def latest_ic(conn, startup_id: int) -> dict | None:
+    r = conn.execute("""SELECT * FROM research_runs WHERE startup_id=? AND mode='ic'
+                        ORDER BY id DESC LIMIT 1""", (startup_id,)).fetchone()
+    if not r:
+        return None
+    run = dict(r)
+    run["questions"] = json.loads(run["notes"] or "{}").get("questions", [])
+    return run
+
+
+def generate_ic(conn, startup_id: int, provider) -> int:
+    """Write IC questions for a company. Must only be called from an explicit user action."""
+    from . import brief, cvc
+    ok, reason = provider.available()
+    if not ok:
+        raise research.ResearchBlocked("credentials", reason)
+    if conn.execute("SELECT 1 FROM research_runs WHERE startup_id=? AND mode='ic' AND status='running'",
+                    (startup_id,)).fetchone():
+        raise research.ResearchBlocked("in_progress", "IC questions are already being written for this company.")
+    with conn:
+        run_id = conn.execute(
+            "INSERT INTO research_runs (startup_id, mode, provider, model, status, started_at) VALUES (?,?,?,?,?,?)",
+            (startup_id, "ic", provider.name, getattr(provider, "model", None), "running", now_iso())).lastrowid
+    prompt, sources, _ = memo_context(conn, startup_id)
+    saved = brief.get_brief(conn, startup_id)
+    if saved:
+        prompt += "\n\nThe scout's current memo (for context; its claims are only as good as the facts above):\n" \
+                  + saved["content"][:8000]
+    lens = cvc.get_lens(conn)
+    system = IC_SYSTEM.format(fund=(lens or {}).get("name") or "the fund",
+                              fit_topic=f"strategic fit with {lens.get('parent')}" if lens else "why this fund")
+    try:
+        result = provider.write_memo(prompt, system=system)
+        questions = parse_ic(result.data.get("memo", ""))
+        if not questions:
+            raise ProviderError("The questions could not be read. Nothing was saved.")
+    except ProviderError as e:
+        with conn:
+            conn.execute("UPDATE research_runs SET status='failed', finished_at=?, error=? WHERE id=?",
+                         (now_iso(), e.user_message, run_id))
+        return run_id
+    except Exception as e:
+        with conn:
+            conn.execute("UPDATE research_runs SET status='failed', finished_at=?, error=? WHERE id=?",
+                         (now_iso(), f"Unexpected error ({type(e).__name__}). Nothing was saved.", run_id))
+        return run_id
+    with conn:
+        conn.execute("""UPDATE research_runs SET status='succeeded', finished_at=?, notes=?, input_tokens=?,
+                        output_tokens=?, model=COALESCE(?, model) WHERE id=?""",
+                     (now_iso(), json.dumps({"questions": questions, "sources": sources}), result.input_tokens,
+                      result.output_tokens, result.model, run_id))
     return run_id

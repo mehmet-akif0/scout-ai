@@ -55,6 +55,10 @@ No test makes a network or paid API call.
 | `scoutai/market.py` | Competitors and bottom-up market sizing (TAM = customers x annual price; SAM/SOM from your shares) |
 | `scoutai/traction.py` | Monthly traction metrics and computed growth (month on month, compound monthly, year on year) |
 | `scoutai/checks.py` | Consistency checks: conflicts between claims and data, unverified claims, gaps |
+| `scoutai/templates.py` | Memo formats: standard, VC case study, or the structure of a pasted sample |
+| `scoutai/returns.py` | Deal terms and exit math (ownership, MOIC, IRR) |
+| `scoutai/examples.py` | Borusan Ventures example deals with memos |
+| `scoutai/cvc.py` | Corporate VC lens: pilot candidates, portfolio neighbours, known co-investors |
 | `scoutai/csv_io.py` | CSV export, and CSV import with duplicate review |
 | `ui/` | Streamlit pages |
 
@@ -69,6 +73,14 @@ No test makes a network or paid API call.
 - **Traction** (profile → Traction): enter monthly figures from the deck or data room. Growth is computed, and missing months are never filled in.
 - **Market & rivals** (profile → Market & rivals): a bottom-up market size calculator, a competitor list, and an optional AI run ("Competitors & market") that proposes competitors and source-backed customer counts and prices for review. Market numbers without a source are dropped.
 - **Consistency checks** (top of each profile): flags where claims and data disagree, claims that rest only on the company's word, and gaps such as no competitors. Conflicts also appear in the brief, the AI memo and the comparison.
+
+## Fund workflow
+
+- **Memo formats** (profile → Brief → Memo setup): the AI memo can follow ScoutAI's standard sections, the **VC case study** format (situational overview, recommendation with ✔ / ✘, a coloured verdict on market, traction, margins, team, strategic fit and plans, then exit valuation analysis), or **your fund's sample**: paste any memo and the AI copies its structure, never its facts. Grounding rules are the same in every format.
+- **Deal terms** (Memo setup): enter check size, post-money, dilution, years and three exit values. Ownership, proceeds, MOIC, IRR and the exit needed for 10x are computed by ScoutAI; the memo only quotes them, marked (est.).
+- **Corporate VC lens** (Settings, and the Corporate fit tab): for a corporate fund, list the parent company's businesses, the portfolio and known co-investors. Each profile shows which business could pilot the startup and the words that matched, the closest portfolio companies, and which investors in its rounds the fund already knows. No score, and a thin record shows as not enough data. A Borusan Ventures preset is included. The lens feeds the memo's Strategic fit section.
+- **Example deals** (Settings, or Home when empty): Flai (portfolio follow-on), Ironloop (new seed) and HAPTOS (pre-seed), loaded with profiles, founders, rounds, risks, competitors, deal terms, VC case-study memos and IC questions. Tagged “example”.
+- **IC prep** (profile → Brief): the five hardest questions a partner would ask (valuation, competition, strategic fit, team, exit), answered from the record; where the record can't answer, it says what to find out.
 
 ## AI research rules
 

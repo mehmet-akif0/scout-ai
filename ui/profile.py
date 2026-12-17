@@ -11,11 +11,12 @@ from datetime import date
 
 import streamlit as st
 
-from scoutai import automation, brief, intel, logos, pipeline, repo, research, thesis
+from scoutai import automation, brief, intel, logos, pipeline, repo, research, templates, thesis
 from scoutai.providers import MODES, estimate_cost, estimate_memo_cost
 from scoutai.repo import FIELD_LABELS
 from ui import charts
 from ui.analysis_tabs import empty_note, market_tab, risks_tab, traction_tab
+from ui.fund_tabs import corporate_fit_tab, ic_section, memo_setup
 from ui.common import (PAGES, claim_md, default_provider, due_md, flash, get_conn, hero_profile, source_link,
                        unknown_md)
 from ui.research_controls import (REVIEW_TAB, SLOTS_KEY, execute_pending, review_list, run_controls, show_notice,
@@ -31,7 +32,7 @@ GROUPS = {
 LONG_FIELDS = {"description", "product", "target_customers", "why_now", "traction", "funding_history", "notes"}
 CLAIM_CHOICES = {"user_note": "Your note / judgement", "sourced_fact": "Sourced fact",
                  "company_reported": "Company-reported"}
-TABS = ["Overview", "Market & Competition", "Traction & Funding", "Team", "Risks & Questions", "Research", "Brief",
+TABS = ["Overview", "Corporate fit", "Market & Competition", "Traction & Funding", "Team", "Risks & Questions", "Research", "Brief",
         "Sources"]
 EV_CLASS = {"sourced_fact": ("ev-sourced", "Sourced fact"), "company_reported": ("ev-company", "Company-reported"),
             "ai_interpretation": ("ev-ai", "AI interpretation"), "user_note": ("ev-user", "Your note")}
@@ -85,18 +86,22 @@ def render():
     with tabs[0]:
         _overview(conn, s, meta)
     with tabs[1]:
-        market_tab(conn, s, pending)
+        corporate_fit_tab(conn, s)
     with tabs[2]:
-        traction_tab(conn, s, pending)
+        market_tab(conn, s, pending)
     with tabs[3]:
-        _team(conn, s, founders)
+        traction_tab(conn, s, pending)
     with tabs[4]:
-        risks_tab(conn, s, pending)
+        _team(conn, s, founders)
     with tabs[5]:
-        _research(conn, s, pending, counts)
+        risks_tab(conn, s, pending)
     with tabs[6]:
-        _brief(conn, s)
+        _research(conn, s, pending, counts)
     with tabs[7]:
+        _brief(conn, s)
+        st.divider()
+        ic_section(conn, s)
+    with tabs[8]:
         _sources(conn, s)
 
     # Last: a requested research runs only after the whole page (the current record) is on screen.
@@ -123,7 +128,7 @@ def _header(conn, s):
 
     last = research.latest_success(conn, sid)
     market_run = research.latest_success(conn, sid, "market")
-    runs = [r for r in research.runs_for(conn, sid) if r["mode"] != "memo"]
+    runs = [r for r in research.runs_for(conn, sid) if r["mode"] not in ("memo", "ic")]
     newest = runs[0] if runs else None
     c1, c2, c3 = st.columns([3.4, 1.15, 1.35], vertical_alignment="center", gap="small")
     with c1:
@@ -451,7 +456,7 @@ def _research(conn, s, pending, counts):
     if runs:
         st.markdown("#### Run history")
     for r in runs:
-        label = "AI memo" if r["mode"] == "memo" else MODES.get(r["mode"], {}).get("label", r["mode"])
+        label = {"memo": "AI memo", "ic": "IC prep"}.get(r["mode"]) or MODES.get(r["mode"], {}).get("label", r["mode"])
         icon = {"succeeded": "✅", "partial": "🟡", "failed": "❌", "interrupted": "⏸️", "running": "⏳"}.get(r["status"], "•")
         cost = estimate_cost(r["input_tokens"] or 0, r["output_tokens"] or 0, r["web_searches"] or 0)
         with st.expander(f"{icon} {label} · {r['started_at']} · {r['status']}"
@@ -477,6 +482,7 @@ def _research(conn, s, pending, counts):
 def _brief(conn, s):
     sid = s["id"]
     saved = brief.get_brief(conn, sid)
+    memo_setup(conn, s)
     if not saved:
         st.write("Prepare an investment brief: what they do, why now, market size, competition, traction, team, "
                  "evidence, risks and next step.")
@@ -505,13 +511,13 @@ def _brief(conn, s):
             st.rerun()
     elif view == "Copy":
         st.caption("Use the copy icon in the top-right of the box.")
-        st.code(saved["content"], language="markdown", wrap_lines=True)
+        st.code(templates.plain(saved["content"]), language="markdown", wrap_lines=True)
     else:
         with st.container(border=True, key=f"brief_read_{sid}"):
             # Smaller headings on screen; the saved/copied Markdown keeps # and ##.
             st.markdown(saved["content"].replace("\n## ", "\n#### ").replace("# ", "### ", 1))
     c1, c2, _ = st.columns([1, 1.4, 2])
-    c1.download_button("Download .md", saved["content"], file_name=f"{s['name']} brief.md", mime="text/markdown",
+    c1.download_button("Download .md", templates.plain(saved["content"]), file_name=f"{s['name']} brief.md", mime="text/markdown",
                        icon=":material/download:")
     with c2.popover("Rebuild", icon=":material/refresh:"):
         st.write("Both options replace the current text, including your edits.")

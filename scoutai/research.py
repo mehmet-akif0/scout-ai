@@ -97,7 +97,7 @@ def research_overview(conn) -> dict[int, dict]:
     out: dict[int, dict] = {}
     for sid, finished in conn.execute(
             "SELECT startup_id, MAX(finished_at) FROM research_runs WHERE status IN ('succeeded','partial') "
-            "AND mode != 'memo' GROUP BY startup_id"):
+            "AND mode NOT IN ('memo', 'ic') GROUP BY startup_id"):
         out.setdefault(sid, {"last": None, "pending": 0})["last"] = finished
     for sid, n in conn.execute("SELECT startup_id, COUNT(*) FROM research_proposals WHERE status='pending' "
                                "GROUP BY startup_id"):
@@ -106,10 +106,10 @@ def research_overview(conn) -> dict[int, dict]:
 
 
 def latest_success(conn, startup_id: int, mode: str | None = None) -> dict | None:
-    sql = "SELECT * FROM research_runs WHERE startup_id=? AND status IN ('succeeded','partial') AND mode NOT IN ('memo', 'market')"
+    sql = "SELECT * FROM research_runs WHERE startup_id=? AND status IN ('succeeded','partial') AND mode NOT IN ('memo', 'ic', 'market')"
     params: list = [startup_id]
     if mode == "market":
-        sql = sql.replace("mode NOT IN ('memo', 'market')", "mode = 'market'")
+        sql = sql.replace("mode NOT IN ('memo', 'ic', 'market')", "mode = 'market'")
     elif mode:
         # A deep run also satisfies a quick-scan request.
         sql += " AND mode IN (?, 'deep')" if mode == "quick" else " AND mode = ?"

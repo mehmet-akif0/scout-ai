@@ -516,9 +516,14 @@ def _brief(conn, s):
         with st.container(border=True, key=f"brief_read_{sid}"):
             # Smaller headings on screen; the saved/copied Markdown keeps # and ##.
             st.markdown(saved["content"].replace("\n## ", "\n#### ").replace("# ", "### ", 1))
-    c1, c2, _ = st.columns([1, 1.4, 2])
+    c0, c1, c2, _ = st.columns([1, 1, 1.1, 1.4])
+    c0.download_button("Download PDF", _brief_pdf(conn, s, saved["content"]), file_name=f"{s['name']} memo.pdf",
+                       mime="application/pdf", icon=":material/picture_as_pdf:", type="primary", key=f"brief_pdf_{sid}")
     c1.download_button("Download .md", templates.plain(saved["content"]), file_name=f"{s['name']} brief.md", mime="text/markdown",
                        icon=":material/download:")
+    if "Check before sharing" in saved["content"]:
+        st.caption(":material/warning: The PDF still includes the “Check before sharing” note. Remove it under Edit "
+                   "once you've checked the flagged figures.")
     with c2.popover("Rebuild", icon=":material/refresh:"):
         st.write("Both options replace the current text, including your edits.")
         if st.button("Quick draft (free)", key=f"regen_{sid}"):
@@ -527,6 +532,20 @@ def _brief(conn, s):
         st.divider()
         st.caption(f"AI memo {estimate_memo_cost()}")
         _memo_button(conn, s, replaces=True)
+
+
+def _brief_pdf(conn, s, content: str) -> bytes:
+    """The brief as a plain memo-style PDF (cached per content, so reruns don't rebuild it)."""
+    from scoutai import cvc
+    lens = cvc.get_lens(conn) or {}
+    from ui.common import memo_author
+    return _pdf_cached(content, s["name"], lens.get("name", ""), memo_author(conn), date.today())
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def _pdf_cached(content: str, company: str, fund: str, author: str, on: date) -> bytes:
+    from scoutai import memo_pdf
+    return memo_pdf.build_pdf(content, company, fund, author, on)
 
 
 def _memo_button(conn, s, replaces: bool):

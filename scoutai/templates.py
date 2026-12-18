@@ -1,8 +1,8 @@
 """Memo templates: the fund's own house style for AI memos.
 
 - "standard": ScoutAI's original memo sections.
-- "case_study": the VC case-study format (Situational overview, Recommendations with
-  ✔ / ✘, a coloured verdict per area, Exit Valuation Analysis).
+- "case_study": the VC case-study format (Summary, Recommendation with what I like and what
+  worries me, a coloured verdict per area, Exit).
 - "custom": the scout pastes any sample memo; the AI copies its structure, never its facts.
 
 Every template keeps the same grounding rules: facts only from the record with source
@@ -19,14 +19,24 @@ TEMPLATES = {
     "standard": {"label": "ScoutAI standard",
                  "description": "What they do, why now, market, competition, traction, team, risks, next step."},
     "case_study": {"label": "VC case study",
-                   "description": "Situational overview, recommendation with ✔ / ✘, a coloured verdict on market, "
-                                  "traction, margins, team, strategic fit and plans, then exit valuation analysis."},
+                   "description": "Summary, a recommendation with what you like and what worries you, a short verdict "
+                                  "on market, traction, product and margins, team, strategic fit and next steps, "
+                                  "then the exit case."},
     "custom": {"label": "Your fund's sample",
                "description": "Paste any memo your fund likes. ScoutAI copies its structure, not its facts."},
 }
-SETTING_TEMPLATE, SETTING_CUSTOM = "memo_template", "memo_custom_sample"
+SETTING_TEMPLATE, SETTING_CUSTOM, SETTING_AUTHOR = "memo_template", "memo_custom_sample", "memo_author"
 CUSTOM_MAX_CHARS = 12_000
 COLOURS = {"green", "orange", "red", "gray", "blue"}
+
+STYLE = """Writing style. The memo should read like an analyst's note to the partners, not like generated text:
+- Write as the scout. Use the first person where it is natural ("I'd want to see...", "What worries me is...").
+- Plain, direct English. Full sentences, one or two per bullet, with varied length. Say things once.
+- Do not use ✔, ✘, emojis, em dashes or semicolons. Do not write "Label: item, item, item" lines; write a sentence.
+- Do not default to groups of three, stacked adjectives or slogans. Verdicts are short phrases a person would say,
+  such as "Early, revenue still unverified".
+- Avoid stock phrases: compelling, robust, seamless, cutting-edge, game-changer, well-positioned, poised to,
+  landscape, leverage, unlock, tailwinds, it's worth noting, a testament to, navigate, delve, in today's."""
 
 GROUNDING = """Grounding rules (these override anything in a sample memo):
 - Use ONLY the facts provided. Every factual sentence ends with its bracketed source number(s), e.g. [2]. Facts without
@@ -40,30 +50,34 @@ GROUNDING = """Grounding rules (these override anything in a sample memo):
   "(AI interpretation – verify)". Never present them as facts from the record.
 - Never add other numbers, names, dates, investors, customers or credentials. Where evidence is missing, say so.
 - Every "conflict" from the consistency checks appears among the risks.
-- Write in English. No preamble, no closing remarks."""
+- Write in English. No preamble, no closing remarks.
 
+""" + STYLE
 CASE_STUDY_SYSTEM = """You write an investment memo for a venture capital fund in its case-study format.
 
 Format, exactly in this order (Markdown):
-## Situational overview
-- 2-4 bullets: what the company does, the round, our proposed position. Nest detail with two-space indented bullets.
-## Recommendations
-- **<Decision, with amount and condition if any>:**
-  - ✔ <reason for>   (2-4 of these)
-  - ✘ <risk or condition>   (1-3 of these)
-- **Exit in <N> years at <expected exit> (<range>). MOIC <x> and IRR <y>:**
-  - one or two bullets on how the return is made
-Then one block per area, in this order: Market, Traction, Margins, Organizational, Strategic fit, Forward Plans.
-Each block starts with exactly one verdict line, then 1-4 bullets of evidence:
-VERDICT: <Area> | <green|orange|red> | <short verdict, under 12 words>
+## Summary
+- 2-4 bullets in full sentences: what the company does, who is behind it, the round and our proposed position.
+  Nest detail with two-space indented bullets.
+## Recommendation
+- **<The decision as one sentence, with amount and condition if any.>**
+- Why I like it:
+  - 2-3 bullets, one reason each, in plain sentences
+- What worries me:
+  - 1-3 bullets
+- **Returns (est.): <one sentence with the exit timing, expected exit and range, MOIC and IRR>**
+  - one bullet on how the return is made or what it depends on
+Then one block per area, in this order: Market, Traction, Product and margins, Team, Strategic fit,
+Next steps for the company. Each block starts with exactly one verdict line, then 1-4 bullets of evidence:
+VERDICT: <Area> | <green|orange|red> | <short verdict, under 10 words>
 green = supports the investment, orange = a concern to diligence, red = a serious problem.
-If there is no evidence for an area, use orange and the verdict "Insufficient evidence", and list what is missing.
-## Exit Valuation Analysis
-VERDICT: Comparables and Valuation | gray | <verdict>
+If there is no evidence for an area, use orange and the verdict "Not enough evidence yet", and say what is missing.
+## Exit
+VERDICT: Comparables | gray | <verdict>
 VERDICT: Timing | gray | <verdict>
-VERDICT: Strategic buyers | gray | <verdict>
+VERDICT: Possible acquirers | gray | <verdict>
 each followed by 1-3 bullets.
-Keep it to about 450-700 words. One idea per bullet.
+Keep it to about 450-700 words.
 
 """ + GROUNDING
 
@@ -113,6 +127,14 @@ def learned_sections(text: str) -> list[str]:
             if label and label not in found and len(found) < 25:
                 found.append(label)
     return found
+
+
+def get_author(conn) -> str:
+    return db.get_setting(conn, SETTING_AUTHOR, "") or ""
+
+
+def set_author(conn, name: str) -> None:
+    db.set_setting(conn, SETTING_AUTHOR, (name or "").strip()[:80] or None)
 
 
 def build(conn, key: str | None = None) -> tuple[str | None, str, str]:

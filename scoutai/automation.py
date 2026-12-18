@@ -444,7 +444,7 @@ def generate_memo(conn, startup_id: int, provider, force: bool = False) -> int:
     memo = templates.format_verdicts(memo)
     s = repo.get_startup(conn, startup_id)
     style_note = "" if system is None else f" · {style_label} format"
-    parts = [f"# {s['name']} — Investment memo",
+    parts = [f"# Investment memo: {s['name']}",
              f"_AI-drafted {date.today().isoformat()} from the ScoutAI record only{style_note} · figures marked "
              f"(est.) are the scout's assumptions · review before sharing_" if system else
              f"_AI-drafted {date.today().isoformat()} from the ScoutAI record only · review before sharing_", "",

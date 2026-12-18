@@ -256,3 +256,37 @@ def test_example_deals_load_from_settings_and_render(env, monkeypatch):
     for s in repo.list_startups(env):
         at = page("profile", monkeypatch, id=str(s["id"]))
         assert not at.exception, (s["name"], at.exception)
+
+
+# --- memo PDF ----------------------------------------------------------------------------
+
+def test_memo_pdf_reads_like_a_plain_memo(conn):
+    from datetime import date
+    from scoutai import examples, memo_pdf
+    ids = examples.load(conn)
+    content = brief.get_brief(conn, ids["Ironloop"])["content"]
+    pdf = memo_pdf.build_pdf(content, "Ironloop", "Borusan Ventures", "Mehmet Akif Alpay", date(2026, 12, 18))
+    assert pdf.startswith(b"%PDF") and len(pdf) > 5_000
+    import io
+    PdfReader = pytest.importorskip("pypdf").PdfReader
+    text = "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    assert "Borusan Ventures Investment Committee" in text and "Mehmet Akif Alpay" in text
+    assert "December 18, 2026" in text and "Market." in text and "Türkiye" in text
+    assert ":green[" not in text and "VERDICT" not in text and "✔" not in text
+
+
+def test_memo_pdf_handles_any_brief(conn):
+    from scoutai import memo_pdf
+    sid = _ironloop(conn)
+    brief.save_brief(conn, sid, brief.generate_brief(conn, sid), generated=True)
+    assert memo_pdf.build_pdf(brief.get_brief(conn, sid)["content"], "Ironloop").startswith(b"%PDF")
+    assert memo_pdf.build_pdf("", "Empty").startswith(b"%PDF")
+
+
+def test_memo_prompts_ask_for_a_human_voice(conn):
+    templates.set_choice(conn, "case_study")
+    system = templates.build(conn)[0]
+    assert "Why I like it" in system and "em dashes" in system and "✔" not in system.split("Writing style")[0]
+    from scoutai import examples
+    for ex in examples.EXAMPLES:
+        assert "✔" not in ex["memo"] and "✘" not in ex["memo"] and " — " not in ex["memo"]

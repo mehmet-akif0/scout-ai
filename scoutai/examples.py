@@ -16,197 +16,189 @@ TAG = "example, borusan-ventures"
 COLLECTION = "Borusan Ventures – example memos"
 
 # ---------------------------------------------------------------------------------------------------------------
-# Memos, in the VC case-study format (VERDICT lines become coloured verdicts)
+# Memos, in the case-study format (VERDICT lines become coloured verdicts on screen)
 # ---------------------------------------------------------------------------------------------------------------
 
-FLAI_MEMO = """## Situational overview
-- Flai, a Borusan Ventures portfolio company, sells an AI-native CRM and voice agents to US car dealerships (revenue up ~20x in 12 months; ~50,000 appointments booked per month)
-- Raised a $27M Series A led by Base10 Partners in October 2026, one year after its $4.5M seed (First Round Capital lead, Borusan participating); total raised ~$33M:
-  - Borusan was not named among Series A participants (Toyota Ventures, First Round, YC, Friedkin Group, Findlay Automotive)
-  - Assumed seed check of $300K for ~1.5%, diluted to ~1.2% after the Series A (est.)
-  - A Series B is likely within 12–18 months; holding ~1.2% at an assumed $60M raise would take ~$720K (est.)
-## Recommendations
-- **Reserve ~$720K for our Series B pro-rata, conditional on a Borusan Otomotiv pilot starting first:**
-  - ✔ Best traction in the portfolio and a customer-driven cap table (dealer groups invested in the A)
-  - ✔ Strategic fit: Borusan Otomotiv runs 25 dealers and 46 service points for BMW, MINI and JLR in Türkiye
-  - ✔ Skipping a second consecutive round would send a negative signal and end our seat at the table
-    - Follow-on dollars return less than seed dollars (see exit analysis), so the pilot must carry part of the case
-  - ✘ Absolute ARR is undisclosed; "20x" is measured off an unknown base and needs diligence
-- **Exit in 4–5 years at an expected ~$1.2B ($0.8–2.0B) strategic sale. Follow-on tranche: MOIC ~2.3x (1.5–3.8x), IRR ~22% (11–39%) (est.):**
-  - Dealer software is consolidating and incumbents need an AI-native front end
-  - Potential strategic buyers: dealer management system (DMS) vendors, OEMs, auto marketplaces
-    - IPO is less likely at this scale; a strategic sale is the base case
-VERDICT: Market | green | Large, legacy-software market; the AI-native window is open now
-- Dealerships still run on decades-old systems; Flai notes one of the largest vendors started before the car was invented
-- 70% of customers who reach a dealer's voicemail contact a competitor within 30 minutes:
-  - Every missed call is lost sales or service revenue, so ROI is easy to prove
-- Voice AI reached near-human fluency in 2025, making 24/7 agents viable
-- Crowded field: Toma (YC, a16z, $17M) and several voice-AI vendors; legacy IVR players are adapting
-VERDICT: Traction | orange | Hyper-growth with real usage; base and retention need verification
-- Revenue ~20x in 12 months; ~50,000 sales and service appointments per month
-- More than 10 of the top 50 US dealer groups are customers
-- Two dealer groups (Friedkin, Findlay) and Toyota Ventures invested in the Series A:
-  - A strong customer-conviction signal
-- Product expanded from a phone agent to an AI-native CRM for both the sales floor and the service drive:
-  - Need ARR, net revenue retention and logo churn by cohort before committing
-VERDICT: Margins | orange | Lean team; voice-compute and onboarding costs are the watch items
-- Team grew from 3 people at seed to ~40 after the Series A
-- Integrates with major dealership systems (e.g. Tekion) within about ten days, which keeps onboarding light
-- Model inference and telephony costs scale with call volume (est.); gross margin trend is a key diligence ask
-VERDICT: Organizational | green | Founders with direct voice-AI and data experience
-- CEO Ari Polakof and co-founder Alen Polakof come from HappyRobot (voice AI); Juan Alzugaray is a former Netflix data scientist; founded at Y Combinator
-- Built the first product inside a dealership service bay and visited ~400 dealerships early on:
-  - Next gap: a senior enterprise sales leader for top-50 dealer groups
-VERDICT: Strategic fit | green | Clearest mobility link in the portfolio after DC Connected
-- Pilot a Turkish-language Flai agent across Borusan Otomotiv's service network (appointments, recall campaigns):
-  - Borusan becomes Flai's first non-US reference customer
-  - Flai (sales and booking) pairs with DC Connected (service diagnostics) to cover the full dealer workflow
-- Borusan's EV charging network "5" (550+ points, 100,000+ customers) is another customer-contact layer for the same agents
-VERDICT: Forward Plans | green | Warrants a conversation with leadership on international expansion
-- Invest aggressively in product and engineering to become the system dealerships run on
-- Expand within top-50 US dealer groups
-- Grow outbound campaigns and service re-engagement
-- Open question: appetite to localize for Europe and Türkiye
-## Exit Valuation Analysis
-VERDICT: Comparables and Valuation | gray | Expect strategic multiples above public vertical SaaS
-- Public vertical software trades at ~4–6x forward revenue (est.)
-- Auto-retail software has strategic precedent: Brookfield took CDK Global private in 2022 (~$8B deal)
-- Assumed path: Series B at ~$400M post-money, exit at ~$1.2B ($0.8–2.0B) in 4–5 years (est.):
-  - Follow-on tranche: $720K buys ~0.18%, diluted to ~0.135% at exit = ~$1.6M ($1.1–2.7M)
-  - MOIC ~2.3x (1.5–3.8x); IRR ~22% (11–39%) over ~4 years
-  - Whole position (seed + follow-on, ~$1.0M): ~0.9% at exit = ~$10.8M, ~10x (est.)
-VERDICT: Timing | gray | Exit in 4–5 years; the AI-native CRM category is still forming
-- Category leaders typically emerge two to three rounds after the Series A
-- Incumbent DMS vendors are more likely to buy than build an AI front end
-VERDICT: Strategic buyers | gray | Strong group of potential acquirers
-- DMS incumbents: CDK Global, Reynolds and Reynolds, Tekion
-- OEMs: Toyota (already an investor through Toyota Ventures)
-- Auto marketplaces: Cox Automotive
-- CRM platforms: Salesforce, HubSpot
-- Wildcard: large dealer groups building in-house platforms"""
+FLAI_MEMO = """## Summary
+- Flai is already in our portfolio. It sells an AI-native CRM and voice agents to US car dealerships, and revenue grew about 20x in 12 months. Dealers now book around 50,000 appointments a month through it.
+- In October 2026 Flai raised a $27M Series A led by Base10 Partners, a year after its $4.5M seed. First Round Capital led the seed and we participated. Total raised is about $33M.
+  - We weren't named among the Series A investors. Those were Toyota Ventures, First Round, YC, Friedkin Group and Findlay Automotive.
+  - I'm assuming our seed check was $300K for about 1.5%, which the Series A diluted to about 1.2% (est.).
+  - A Series B looks likely in the next 12 to 18 months. Keeping ~1.2% in an assumed $60M round would cost about $720K (est.).
+## Recommendation
+- **Reserve about $720K for our Series B pro-rata, but only if a Borusan Otomotiv pilot starts first.**
+- Why I like it:
+  - It has the best traction in our portfolio, and its customers are on the cap table. Two dealer groups put money into the A.
+  - The fit with us is direct. Borusan Otomotiv runs 25 dealers and 46 service points for BMW, MINI and JLR in Türkiye.
+  - Sitting out a second round in a row would look bad and would likely cost us our seat at the table.
+- What worries me:
+  - Follow-on money returns much less than our seed money did (see the exit section), so the pilot has to carry part of the case.
+  - We don't know absolute ARR. The 20x figure is measured from a base nobody has disclosed, and that needs diligence.
+- **Returns (est.): I assume a strategic sale in 4 to 5 years at around $1.2B, with a range of $0.8B to $2.0B. For the follow-on money alone that is about 2.3x MOIC (1.5x to 3.8x) and roughly 22% IRR (11% to 39%).**
+  - An IPO seems less likely at this size, so I treat a strategic sale as the base case.
+VERDICT: Market | green | Big, stuck on old software, and open right now
+- Dealers still run on decades-old systems. Flai likes to point out that one of the largest vendors was founded before the car was invented.
+- 70% of customers who hit a dealer's voicemail call a competitor within 30 minutes. Every missed call is lost revenue, so the ROI is easy to show.
+- Voice AI got close to human fluency in 2025, which made round-the-clock agents realistic.
+- It is a crowded field. Toma (YC, a16z, $17M) and several voice-AI vendors are competing, and the old IVR players are catching up.
+VERDICT: Traction | orange | Fast growth, but we need the base and retention
+- Revenue grew about 20x in 12 months, and dealers book around 50,000 sales and service appointments a month.
+- More than 10 of the top 50 US dealer groups are customers.
+- Friedkin, Findlay and Toyota Ventures investing in the Series A tells me customers believe in it.
+- The product started as a phone agent and is now a CRM for both the sales floor and the service drive.
+  - Before committing I'd want ARR, net revenue retention and logo churn by cohort.
+VERDICT: Product and margins | orange | Lean team, but voice costs need watching
+- The team went from 3 people at seed to about 40 after the Series A.
+- It plugs into major dealership systems like Tekion in about ten days, so onboarding stays light.
+- Model and telephony costs grow with call volume (est.). I'd ask for the gross margin trend in diligence.
+VERDICT: Team | green | Founders who have done voice AI before
+- CEO Ari Polakof and co-founder Alen Polakof come from HappyRobot, a voice-AI company. Juan Alzugaray was a data scientist at Netflix. They started Flai at Y Combinator.
+- They built the first version inside a dealership service bay and visited around 400 dealerships early on.
+  - The next hire I'd push for is a senior enterprise sales lead for the top-50 dealer groups.
+VERDICT: Strategic fit | green | Our clearest mobility link after DC Connected
+- We could pilot a Turkish-language Flai agent across Borusan Otomotiv's service network for appointments and recall campaigns. That would make Borusan Flai's first customer outside the US.
+- Flai handles sales and booking and DC Connected handles service diagnostics, so together they cover most of a dealer's day.
+- Borusan's "5" EV charging network (550+ points, 100,000+ customers) is another place the same agents could talk to customers.
+VERDICT: Next steps for the company | green | Worth a conversation about going international
+- They plan to invest heavily in product and engineering so dealers run their business on Flai.
+- They want to grow inside the top-50 US dealer groups and do more outbound and service re-engagement.
+- I don't know yet whether they'd localize for Europe and Türkiye. That's the question I'd ask first.
+## Exit
+VERDICT: Comparables | gray | Strategic buyers should pay more than public SaaS
+- Public vertical software trades at around 4 to 6x forward revenue (est.).
+- Auto-retail software has a precedent. Brookfield took CDK Global private in 2022 in a deal worth about $8B.
+- I assume a Series B at about $400M post-money and an exit at about $1.2B ($0.8B to $2.0B) in 4 to 5 years (est.).
+  - Our $720K follow-on buys about 0.18%, which dilutes to about 0.135% by exit. That is worth roughly $1.6M ($1.1M to $2.7M), so about 2.3x (1.5x to 3.8x) and 22% IRR (11% to 39%) over about four years.
+  - The whole position, seed plus follow-on at about $1.0M, ends near 0.9% and about $10.8M, or roughly 10x (est.).
+VERDICT: Timing | gray | 4 to 5 years, while the category settles
+- Category leaders usually become clear two or three rounds after the Series A.
+- The big DMS vendors are more likely to buy an AI front end than build one.
+VERDICT: Possible acquirers | gray | Several natural buyers
+- The DMS incumbents: CDK Global, Reynolds and Reynolds, Tekion
+- Toyota, which already invested through Toyota Ventures
+- Cox Automotive on the marketplace side
+- CRM platforms such as Salesforce and HubSpot
+- Long shot: a large dealer group building its own platform"""
 
-IRONLOOP_MEMO = """## Situational overview
-- Ironloop (New York, founded 2025) builds OT security and compliance software that runs inside the plant fence: on-prem, air-gapped or hybrid
-- Co-founders Josh Ross (CEO) and Jake Fine met at Penn; go-to-market is led by Megan Saunders, formerly at the Defense Innovation Unit (DIU)
-- Early signals: emerged from stealth in 2026; Transit Tech Lab 2026 cohort and Industry 4.0 Accelerator; Ignition Technology Provider since November 2026; first investment of Red Glass Ventures, a new $150M physical-AI fund:
-  - Josh Ross spoke at Borusan AI Studio Meetup'26 in Istanbul at Timo Kilp's invitation, so the relationship already exists
-  - Assumed seed round of ~$6M at ~$30M post-money (est.)
-  - Proposed Borusan check: $500K for ~1.7% (est.)
-## Recommendations
-- **Invest $500K in the seed alongside a lead, paired with a design-partner pilot at one Borusan plant:**
-  - ✔ OT security is the missing layer of our industrial-AI thesis: every Archimetis or Omen deployment connects more plant equipment
-  - ✔ Borusan is a natural first customer: pipe mills in Türkiye and Houston, Gemlik port, 937 MW of renewable assets, Borusan Cat power systems
-  - ✔ Strategic exits are proven: industrial groups keep buying OT security companies
-  - ✘ Crowded category (Nozomi, Claroty, Dragos), with IT security vendors moving in; differentiation has to hold
-  - ✘ Revenue and customer count are undisclosed
-- **Exit in 5–7 years at an expected ~$600M ($300M–1.0B) strategic sale. MOIC ~10x (5–17x); IRR ~47% (31–60%) (est.):**
-  - Industrial automation majors have bought OT security three times since 2023
-  - Potential buyers: automation majors, IT security platforms, industrial conglomerates
-    - IPO unlikely for a category this specialized; strategic sale is the base case
-VERDICT: Market | green | Growing market; AI makes attacks on plants cheaper and faster
-- Plants, grids and water systems are increasingly connected while their security has lagged
-- Example the founder cites: attackers remotely switched the refrigeration in hundreds of French supermarkets into defrost mode overnight
-  - Those fridges run on internet-connected industrial controllers
-- Seed capital is pouring into AI-era security: $855M across 150+ seed rounds by mid-2026 (Crunchbase)
-- Target sectors: manufacturing, energy, defense, oil and gas, life sciences
-VERDICT: Traction | orange | Early; credible signals, revenue still to verify
-- Generating revenue per PitchBook; customer names are not public
-- Ignition Technology Provider status places Ironloop inside a widely used industrial automation ecosystem
-- Selected for Transit Tech Lab 2026, a route to public infrastructure pilots:
-  - Need: number of paid deployments, average contract value, sales cycle length, pilot-to-paid conversion
-VERDICT: Margins | green | Pure software, on-prem, fast to deploy
-- On-prem deployment in under one hour, built for constrained and air-gapped environments
-- Collects OT asset configurations continuously; drift and compliance monitoring cuts audit prep from days to hours (company claim)
-- No hardware in the product, so gross margins should track enterprise software at scale (Nozomi reported >70%)
-VERDICT: Organizational | green | Engineering-heavy founders, defense-grade go-to-market
-- Founders built software for safety-critical autonomous vehicles and took real-time sensing hardware to production
-- Megan Saunders (ex-DIU) brings government and critical-infrastructure buyers:
-  - Gap: OT field engineers with plant credibility
-VERDICT: Strategic fit | green | Directly usable across Borusan's plants and assets
-- Pilot at a Borusan Pipe mill (Gemlik or Houston): OT asset inventory and configuration drift monitoring
-- Expand to Borusan EnBW wind and storage sites and Borusan Port
-- Fits Borusan AI Studio's agenda, which already covered cybersecurity at Meetup'26
-VERDICT: Forward Plans | green | Clear plan; warrants a deeper look at the sales motion
-- Convert design partners into paid deployments across target sectors
-- Deepen integrations with industrial platforms, starting with Ignition
-- Build compliance reporting for industrial regulations (est.)
-- Hire OT field engineers
-## Exit Valuation Analysis
-VERDICT: Comparables and Valuation | gray | Strategic buyers pay up for OT security
-- Mitsubishi Electric agreed to buy Nozomi Networks in September 2025, paying $883M for the 93% it did not own (~$1B value); Nozomi had a 33% revenue CAGR and gross margin above 70%
-- Rockwell Automation acquired Verve and Honeywell acquired SCADAfence in 2023
-- Assumed exit of ~$600M ($300M–1.0B) in 5–7 years (est.):
-  - ~1.7% at entry, diluted to ~0.85% at exit
-  - MOIC ~10x (5–17x); IRR ~47% (31–60%) over ~6 years
-VERDICT: Timing | gray | Exit in 5–7 years; category consolidation is already under way
-- Industrial automation vendors are buying security instead of building it
-- IT security platforms are pushing into OT, raising competition and acquirer demand at the same time
-VERDICT: Strategic buyers | gray | Strong group of potential acquirers
-- Industrial automation: Rockwell Automation, Honeywell, Siemens, Mitsubishi Electric, Schneider Electric
-- IT security platforms moving into OT: Palo Alto Networks, Fortinet, Cisco
-- Industrial software: Inductive Automation (Ignition ecosystem)
-- Wildcard: industrial conglomerates building in-house security arms"""
+IRONLOOP_MEMO = """## Summary
+- Ironloop is a New York company founded in 2025. It sells OT security and compliance software that runs inside the plant itself, on-prem or fully air-gapped, rather than in the cloud.
+- The founders, Josh Ross (CEO) and Jake Fine, met at Penn. Megan Saunders runs go-to-market and came from the Defense Innovation Unit.
+- They came out of stealth in 2026 and have picked up a few useful signals since then. They were in the Transit Tech Lab 2026 cohort and the Industry 4.0 Accelerator, became an Ignition Technology Provider in November, and were the first check out of Red Glass Ventures' new $150M physical-AI fund.
+  - We already know Josh. Timo Kilp invited him to speak at Borusan AI Studio Meetup'26 in Istanbul.
+  - I'm assuming a ~$6M seed at ~$30M post (est.). A $500K check would get us about 1.7% (est.).
+## Recommendation
+- **Put $500K into the seed behind a lead investor, and run a design-partner pilot at one Borusan plant alongside it.**
+- Why I like it:
+  - It fills a hole in our industrial-AI thesis. Every Archimetis or Omen rollout puts more plant equipment on the network, and somebody has to secure it.
+  - Borusan can be a real first customer, not just an investor. We have pipe mills in Türkiye and Houston, the Gemlik port, 937 MW of renewables and Borusan Cat's power systems business.
+  - The exit path is already proven. Rockwell, Honeywell and Mitsubishi Electric have all bought OT security companies since 2023.
+- What worries me:
+  - The category is crowded. Nozomi, Claroty and Dragos are already established, and IT security vendors are moving in too. Ironloop has to show it is actually different.
+  - We don't know revenue or customer count yet.
+- **Returns (est.): I assume a strategic sale in 5 to 7 years at around $600M, with a range of $300M to $1B. That gives roughly 10x MOIC (5x to 17x) and about 47% IRR (31% to 60%).**
+  - An IPO seems unlikely for a niche this specialized, so I treat a strategic sale as the base case.
+VERDICT: Market | green | Growing, and AI is making plant attacks easier
+- Factories, grids and water systems keep getting more connected, and their security hasn't kept up.
+- Josh likes to bring up one case: attackers remotely flipped the fridges in hundreds of French supermarkets into defrost mode overnight. Those fridges ran on internet-connected industrial controllers.
+- Investors have noticed. Per Crunchbase, AI-era security startups raised $855M across 150+ seed rounds by mid-2026.
+- Target sectors are manufacturing, energy, defense, oil and gas, and life sciences.
+VERDICT: Traction | orange | Early. Good signals, but revenue needs checking
+- PitchBook lists them as generating revenue. Customer names aren't public.
+- Being an Ignition Technology Provider puts them inside one of the most widely used industrial automation ecosystems.
+- Transit Tech Lab could lead to public infrastructure pilots.
+  - Before investing we'd need the number of paid deployments, average contract size, sales cycle length and how many pilots turn into paid contracts.
+VERDICT: Product and margins | green | Software only, quick to install
+- The company says it installs on-prem in under an hour, including in constrained and air-gapped sites.
+- It keeps a running record of OT asset configurations and flags drift. They claim this cuts audit prep from days to hours.
+- There's no hardware involved, so margins should look like enterprise software over time. For reference, Nozomi reported gross margins above 70%.
+VERDICT: Team | green | Strong engineers, with a defense background in sales
+- The founders previously built software for safety-critical autonomous vehicles and took real-time sensing hardware into production.
+- Megan's DIU background should help with government and critical-infrastructure buyers.
+  - The gap I see is OT field engineers, people plant managers already trust.
+VERDICT: Strategic fit | green | We could use this ourselves
+- Start with a pilot at a Borusan Pipe mill (Gemlik or Houston) covering OT asset inventory and configuration drift.
+- If it works, extend it to Borusan EnBW's wind and storage sites and to Borusan Port.
+- It also fits Borusan AI Studio's agenda. Cybersecurity was already on the program at Meetup'26.
+VERDICT: Next steps for the company | green | Plan makes sense, but I'd dig into sales
+- Turn design partners into paying customers.
+- Go deeper on integrations with industrial platforms, starting with Ignition.
+- Add compliance reporting for industrial regulations (est.).
+- Hire OT field engineers.
+## Exit
+VERDICT: Comparables | gray | Strategic buyers pay well for OT security
+- In September 2025, Mitsubishi Electric agreed to pay $883M for the 93% of Nozomi Networks it didn't already own, valuing the company at roughly $1B. Nozomi was growing revenue at 33% a year with gross margins above 70%.
+- Rockwell bought Verve and Honeywell bought SCADAfence, both in 2023.
+- My exit case (est.) is ~$600M in 5 to 7 years, with a range of $300M to $1B.
+  - Our ~1.7% gets diluted to roughly 0.85% by exit.
+  - That works out to about 10x MOIC (5x to 17x) and ~47% IRR (31% to 60%) over about six years.
+VERDICT: Timing | gray | Consolidation has already started
+- Automation vendors are buying security companies instead of building their own.
+- IT security platforms are also pushing into OT. That means more competition, but also more potential buyers.
+VERDICT: Possible acquirers | gray | Plenty of natural buyers
+- Automation: Rockwell Automation, Honeywell, Siemens, Mitsubishi Electric, Schneider Electric
+- IT security moving into OT: Palo Alto Networks, Fortinet, Cisco
+- Industrial software: Inductive Automation, which owns Ignition
+- Long shot: an industrial conglomerate building its own security arm"""
 
-HAPTOS_MEMO = """## Situational overview
-- HAPTOS Technology (Cambridge, UK) is building a flexible electronic skin that gives robots a sense of touch: 3D force (normal and shear), temperature, texture and slip, with customizable shape, size and sensing density
-- Founding team: CEO Dr Zhuo Chen (Cambridge postdoc), CTO Dr Doğa Doğanay (PhD, METU), CSO Prof Tawfique Hasan (Cambridge), plus a materials engineer and a robotics engineer
-- The research comes out of the ARIA-funded TERN programme; HAPTOS won second prize (£10K from Cambridge Innovation Capital) and the Audience Prize at Cambridge's Postdoc Venture Creation Challenge in November 2026:
-  - Spin-out and IP licensing with the university are likely still in progress (est.)
-  - Assumed pre-seed of ~$2M at ~$8M post-money (est.)
-  - Proposed Borusan check: $250K for ~3.1% (est.)
-## Recommendations
-- **Invest $250K in the pre-seed and introduce HAPTOS to Lute as a hardware partner:**
-  - ✔ Touch is the bottleneck we already backed in Lute; HAPTOS supplies the sensor layer underneath touch-based models
-  - ✔ Rare commercial depth for a university team: the CTO spent eight years as a startup CTO taking conductive materials to market
-  - ✔ A Turkish CTO opens a route to Turkish manufacturing partners and Borusan sites for pilots
-  - ✘ Pre-revenue hardware; scaling e-skin manufacturing is hard and capital-intensive
-  - ✘ Lute co-designs its own tactile sensors; HAPTOS must win as a supplier rather than compete
-- **Exit in 6–8 years at an expected ~$300M ($150–600M) strategic sale. MOIC ~15x (7.5–30x); IRR ~47% (33–63%) (est.):**
-  - Robot makers will need touch as robots move from caged cells to dexterous, shared work
-  - Potential buyers: robot OEMs, gripper makers, humanoid companies, sensor majors
-    - Pre-seed math depends on surviving to Series A; we size the check for that risk
-VERDICT: Market | green | Physical AI needs touch; vision alone fails at contact
-- Most robot models learn from vision, which says little about how hard to grip or when an object starts to slip
-- HAPTOS targets industrial robotics first, then care, agriculture and surgery
-- Labor shortages in manufacturing, retail and logistics keep pushing robot deployment
-- Investor appetite is real: Lute raised $20M in 10 months for touch-based robot models
-VERDICT: Traction | orange | Pre-revenue; technical and competition validation only
-- Second prize and Audience Prize among seven finalists; challenge alumni have raised over £200M
-- Working sensor with live 3D force mapping shown on the company site
-- Research base: tactile sensors for slip detection in dexterous robots (Cambridge):
-  - Need: a paid pilot with a robot integrator, sensor durability data, cost per square centimetre
-VERDICT: Margins | orange | Unproven; depends on a low-cost printed manufacturing route
-- The CTO's background in conductive inks and printed electronics points to a scalable printing process (est.)
-- "Customizable" can turn into custom projects; a standard evaluation kit is needed first
-VERDICT: Organizational | orange | Deep science team; a commercial lead is the gap
-- Doğa Doğanay: PhD in materials science (METU); co-founded a conductive inks, pastes and adhesives startup in 2017 and served as its CTO for eight years until 2025; ~1,000 citations on nanowires, wearable electronics and triboelectric nanogenerators
-- Zhuo Chen: PhD in chemistry; research on electronic skins, noses and eyes for robots
-- Tawfique Hasan: professor at the Cambridge Graphene Centre; tactile sensors and 2D-material electronics:
-  - Gap: a commercial co-founder or head of business development
-VERDICT: Strategic fit | green | Completes the touch stack next to Lute
-- HAPTOS skin plus Lute's tactile foundation models = hardware and intelligence for robot touch
-- Pilot robots at Borusan logistics sites and Borusan Otomotiv parts handling
-- Borusan Cat's mining and construction customers as a later harsh-environment testbed
-VERDICT: Forward Plans | green | Warrants a conversation on spin-out terms and first vertical
-- Complete the spin-out and IP license; close the pre-seed
-- Ship evaluation kits to robot integrators
-- Prove durability and cost at volume
-- Pick the first vertical (industrial pick-and-place is the likely start)
-## Exit Valuation Analysis
-VERDICT: Comparables and Valuation | gray | Few direct comps; value depends on becoming the standard touch sensor
-- Touch-based robotics is drawing capital (Lute: $20M within 10 months of founding)
-- Assumed exit of ~$300M ($150–600M) in 6–8 years to a robotics or sensor strategic (est.):
-  - ~3.1% at entry, diluted to ~1.25% at exit after three to four rounds
-  - MOIC ~15x (7.5–30x); IRR ~47% (33–63%) over ~7 years
-VERDICT: Timing | gray | Exit in 6–8 years; tied to dexterous and humanoid robot adoption
-- Demand for touch rises as robots leave caged cells for shared, dexterous work
-- Hardware exits usually follow proven volume production
-VERDICT: Strategic buyers | gray | Strong group of potential acquirers
-- Robot OEMs: ABB, FANUC, Universal Robots
-- Gripper makers: Schunk, OnRobot
+HAPTOS_MEMO = """## Summary
+- HAPTOS Technology, based in Cambridge (UK), is building a flexible electronic skin that lets robots feel. It senses 3D force (both pressure and shear), temperature, texture and slip, and the shape, size and sensing density can be customized.
+- The team is CEO Dr Zhuo Chen, a Cambridge postdoc, CTO Dr Doğa Doğanay, who did his PhD at METU, and CSO Prof Tawfique Hasan from Cambridge. A materials engineer and a robotics engineer round it out.
+- The research came out of ARIA's TERN programme. In November 2026 HAPTOS won second prize (£10K from Cambridge Innovation Capital) and the Audience Prize at Cambridge's Postdoc Venture Creation Challenge.
+  - The spin-out and IP licence with the university are probably still being worked out (est.).
+  - I'm assuming a ~$2M pre-seed at ~$8M post (est.). A $250K check would get us about 3.1% (est.).
+## Recommendation
+- **Put $250K into the pre-seed and introduce HAPTOS to Lute as a hardware partner.**
+- Why I like it:
+  - We already backed touch through Lute. HAPTOS makes the sensor that touch-based models need underneath.
+  - The CTO spent eight years as a startup CTO taking conductive materials to market. That kind of commercial experience is rare in a university team.
+  - A Turkish CTO gives us an easy route to Turkish manufacturing partners and to Borusan sites for pilots.
+- What worries me:
+  - It's pre-revenue hardware. Scaling e-skin manufacturing is hard and expensive.
+  - Lute designs its own tactile sensors, so HAPTOS has to win as a supplier rather than a competitor.
+- **Returns (est.): I assume a strategic sale in 6 to 8 years at around $300M, with a range of $150M to $600M. That gives about 15x MOIC (7.5x to 30x) and roughly 47% IRR (33% to 63%).**
+  - At pre-seed the math only works if they make it to a Series A, so I've sized the check for that risk.
+VERDICT: Market | green | Physical AI needs touch, not just vision
+- Most robot models learn from vision, and vision says little about how hard to grip or when something starts to slip.
+- HAPTOS is going after industrial robotics first, then care, agriculture and surgery.
+- Labour shortages in manufacturing, retail and logistics keep pushing companies toward robots.
+- Investors are paying attention. Lute raised $20M within 10 months for touch-based robot models.
+VERDICT: Traction | orange | Pre-revenue, validated by competitions so far
+- They took second prize and the Audience Prize out of seven finalists. Alumni of the challenge have raised over £200M.
+- The company site shows a working sensor with live 3D force mapping.
+- The research base is Cambridge work on tactile sensors that detect slip in dexterous robots.
+  - What I'd want next is a paid pilot with a robot integrator, durability data and a cost per square centimetre.
+VERDICT: Product and margins | orange | Depends on cheap printed manufacturing
+- The CTO's background in conductive inks and printed electronics suggests a printing process that could scale (est.).
+- "Customizable" can easily turn into one-off projects. They need a standard evaluation kit first.
+VERDICT: Team | orange | Deep science, missing a commercial lead
+- Doğa Doğanay has a PhD in materials science from METU. He co-founded a conductive inks, pastes and adhesives startup in 2017 and was its CTO until 2025, and his work on nanowires and wearable electronics has about 1,000 citations.
+- Zhuo Chen has a PhD in chemistry and works on electronic skins, noses and eyes for robots.
+- Tawfique Hasan is a professor at the Cambridge Graphene Centre working on tactile sensors and 2D-material electronics.
+  - The gap is a commercial co-founder or a head of business development.
+VERDICT: Strategic fit | green | Fills in the touch stack next to Lute
+- HAPTOS would provide the skin and Lute the tactile models, so between them they cover robot touch.
+- We could pilot robots at Borusan logistics sites and in Borusan Otomotiv's parts handling.
+- Later, Borusan Cat's mining and construction customers could serve as a tough testing ground.
+VERDICT: Next steps for the company | green | Worth talking through spin-out terms and the first market
+- Finish the spin-out and IP licence and close the pre-seed.
+- Get evaluation kits to robot integrators.
+- Prove durability and cost at volume.
+- Choose a first vertical. Industrial pick-and-place looks like the obvious start.
+## Exit
+VERDICT: Comparables | gray | Few direct comps yet
+- Money is flowing into touch-based robotics. Lute raised $20M within 10 months of founding.
+- My exit case (est.) is about $300M ($150M to $600M) in 6 to 8 years, to a robotics or sensor company.
+  - Our ~3.1% would be diluted to about 1.25% after three or four rounds.
+  - That works out to about 15x MOIC (7.5x to 30x) and ~47% IRR (33% to 63%) over about seven years.
+VERDICT: Timing | gray | 6 to 8 years, tied to dexterous robots
+- Demand for touch grows as robots move out of cages and into shared, hands-on work.
+- Hardware exits usually come after volume production is proven.
+VERDICT: Possible acquirers | gray | A reasonable set of buyers
+- Robot makers such as ABB, FANUC and Universal Robots
+- Gripper makers like Schunk and OnRobot
 - Humanoid and dexterous-robot companies
-- Sensor majors: TE Connectivity
-- Wildcard: a robot foundation-model company (such as Lute) buying its hardware layer"""
+- Sensor companies such as TE Connectivity
+- Long shot: a robot foundation-model company like Lute buying its hardware layer"""
 
 # ---------------------------------------------------------------------------------------------------------------
 # Companies
@@ -261,7 +253,7 @@ EXAMPLES = [
         "status": "Pitched", "next_action": "Propose a Borusan Otomotiv service-drive pilot before the Series B",
         "terms": {"check": 720_000, "post_money": 400_000_000, "round_size": 60_000_000, "dilution_pct": 25,
                   "years": 4, "exit_low": 800_000_000, "exit_base": 1_200_000_000, "exit_high": 2_000_000_000},
-        "memo_title": "Flai (portfolio follow-on)", "memo": FLAI_MEMO,
+        "memo_title": "Flai (follow-on)", "memo": FLAI_MEMO,
         "sources": [("TechCrunch, seed", "https://techcrunch.com/2025/10/03/flai-is-the-latest-startup-bringing-ai-to-car-dealerships/"),
                     ("Borusan, investment note", "https://www.borusan.com/en/news/borusan-ventures-invests-in-flai-a-company-developing-ai-solutions-for-car-dealerships"),
                     ("Dealroom, Series A", "https://dealroom.co/news/160361-flai-lands-27m-series-a-as-ai-dealership-software-books-50-000-appointme/"),
@@ -330,7 +322,7 @@ EXAMPLES = [
         "status": "Pitched", "next_action": "Ask Timo for an intro call with Josh Ross about a plant pilot",
         "terms": {"check": 500_000, "post_money": 30_000_000, "round_size": 6_000_000, "dilution_pct": 50,
                   "years": 6, "exit_low": 300_000_000, "exit_base": 600_000_000, "exit_high": 1_000_000_000},
-        "memo_title": "Ironloop (new seed investment)", "memo": IRONLOOP_MEMO,
+        "memo_title": "Ironloop (seed)", "memo": IRONLOOP_MEMO,
         "sources": [("Ironloop", "https://www.ironloop.com/"),
                     ("Ironloop blog", "https://www.ironloop.com/blog/securing-our-industrial-future"),
                     ("PitchBook", "https://pitchbook.com/profiles/company/1153016-65"),
@@ -424,9 +416,9 @@ def _memo_document(ex: dict) -> str:
     sources = " · ".join(f"[{t}]({u})" for t, u in ex["sources"])
     body = templates.format_verdicts(ex["memo"])
     return "\n".join([
-        f"# VC Case Study – Investment Memo: {ex['memo_title']}",
-        "_Prepared by Mehmet Akif Alpay for Borusan Ventures · VC case study format · facts from public sources as of "
-        "December 2026 · figures marked (est.) are illustrative assumptions_", "",
+        f"# Investment memo: {ex['memo_title']}",
+        "_Example memo for Borusan Ventures · public facts as of December 2026 · figures marked (est.) are "
+        "assumptions_", "",
         body.strip(), "", f"Sources: {sources}", ""])
 
 

@@ -251,7 +251,11 @@ Rules:
 - Every factual sentence must end with the bracketed source number(s) given with that fact, e.g. [2]. Facts without a number are the scout's own notes: attribute them ("per the scout's notes").
 - Keep the labels: say "the company reports" for company-reported facts; mark interpretations as such.
 - Never add numbers, names, dates, investors, customers or credentials that are not in the facts. If a section has no supporting facts, write "Insufficient evidence." and list what is missing.
-- Be concise: about 400-650 words. Write in English. No preamble, no title line, no closing remarks."""
+- Be concise: about 400-650 words. Write in English. No preamble, no title line, no closing remarks.
+- Write like an analyst's note to partners: plain, direct sentences of varied length, first person where natural.
+  No ✔, ✘, emojis, em dashes or semicolons, no slogans, and none of these stock phrases: compelling, robust,
+  seamless, cutting-edge, game-changer, well-positioned, poised to, landscape, leverage, unlock, tailwinds,
+  it's worth noting, a testament to, navigate, delve."""
 
 MEMO_MAX_TOKENS = 6000
 
@@ -545,32 +549,34 @@ Complete basic research."""
         return ProviderResult(data={"memo": memo}, model=self.model)
 
 
-DEMO_CASE_STUDY = """## Situational overview
-- DEMO MEMO - generated offline, not real analysis. The company reports a demo product [1].
+DEMO_CASE_STUDY = """## Summary
+- DEMO MEMO, generated offline and not real analysis. The company reports a demo product [1].
   - Deal terms not entered yet
-## Recommendations
-- **Take a first meeting before deciding:**
-  - ✔ The company reports early users [1]
-  - ✘ No independent evidence of traction yet
-VERDICT: Market | orange | Insufficient evidence
-- No market sizing in the record
-VERDICT: Traction | orange | Early, company-reported only
-- Claims 4,200 users [1]
-VERDICT: Margins | orange | Insufficient evidence
-- No pricing or cost data recorded
-VERDICT: Organizational | orange | Insufficient evidence
-- No founders recorded
+## Recommendation
+- **Take a first meeting before deciding anything.**
+- Why I like it:
+  - The company reports early users [1].
+- What worries me:
+  - There is no independent evidence of traction yet.
+VERDICT: Market | orange | Not enough evidence yet
+- No market sizing in the record.
+VERDICT: Traction | orange | Early, and only company-reported
+- The company claims 4,200 users [1].
+VERDICT: Product and margins | orange | Not enough evidence yet
+- No pricing or cost data recorded.
+VERDICT: Team | orange | Not enough evidence yet
+- No founders recorded.
 VERDICT: Strategic fit | green | A group business could pilot it
-- Per the corporate fit lines
-VERDICT: Forward Plans | orange | Insufficient evidence
-- Ask for the 18-month plan
-## Exit Valuation Analysis
-VERDICT: Comparables and Valuation | gray | Not assessed in demo mode
-- Demo only
+- See the corporate fit lines.
+VERDICT: Next steps for the company | orange | Not enough evidence yet
+- Ask for the 18-month plan.
+## Exit
+VERDICT: Comparables | gray | Not assessed in demo mode
+- Demo only.
 VERDICT: Timing | gray | Not assessed in demo mode
-- Demo only
-VERDICT: Strategic buyers | gray | Not assessed in demo mode
-- Demo only"""
+- Demo only.
+VERDICT: Possible acquirers | gray | Not assessed in demo mode
+- Demo only."""
 
 DEMO_IC = """Q: DEMO - What do customers switch from, and why now?
 A: Not in the record yet: ask for three customer references.

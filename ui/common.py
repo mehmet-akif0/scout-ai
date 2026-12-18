@@ -575,3 +575,17 @@ a.card:hover {transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(11
 @media (prefers-reduced-motion: reduce) {.track .seg, a.card {transition: none;} a.card:hover {transform: none;}}
 </style>
 """
+
+
+def memo_author(conn) -> str:
+    """The name on a memo PDF's From line. In the shared public demo it stays in this browser session."""
+    from scoutai import templates
+    return st.session_state.get("memo_author", "") if public_demo() else templates.get_author(conn)
+
+
+def set_memo_author(conn, name: str) -> None:
+    from scoutai import templates
+    if public_demo():
+        st.session_state["memo_author"] = (name or "").strip()[:80]
+    else:
+        templates.set_author(conn, name)

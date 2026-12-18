@@ -5,7 +5,7 @@ import streamlit as st
 
 from scoutai import automation, cvc, research, returns, templates
 from scoutai.providers import estimate_memo_cost
-from ui.common import PAGES, default_provider, flash
+from ui.common import PAGES, default_provider, flash, memo_author, set_memo_author
 
 RESULT_BADGE = {"signal": ":green-badge[Signal]", "no signal": ":gray-badge[No signal]",
                 "unknown": ":orange-badge[Not enough data]"}
@@ -94,6 +94,10 @@ def memo_setup(conn, s):
                     st.error(str(e))
             if not templates.get_custom(conn):
                 st.caption(":material/info: Until a sample is saved, the standard format is used.")
+        author = st.text_input("Your name for the PDF's From line", memo_author(conn), key=f"tpl_author_{sid}",
+                               placeholder="e.g. Mehmet Akif Alpay", max_chars=80)
+        if author.strip() != memo_author(conn):
+            set_memo_author(conn, author)
         st.divider()
         _deal_terms(conn, sid)
 

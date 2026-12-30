@@ -79,7 +79,7 @@ def test_seed_public_demo_fills_every_feature():
     rows = repo.list_startups(conn)
     samples = [s["name"] for s in rows if "(sample)" in s["name"]]
     examples = sorted(s["name"] for s in rows if "example" in (s.get("tags") or ""))
-    assert len(samples) == 6 and examples == ["Flai", "HAPTOS Technology", "Ironloop"] and len(rows) == 9
+    assert len(samples) == 6 and sorted(examples) == ["Boby.ai", "Flai", "HAPTOS Technology", "Ironloop", "Mazed AI", "Replenit"] and len(rows) == 12
     lumen = repo.list_startups(conn, search="Lumen Ledger")[0]["id"]
     assert market.compute(market.get_inputs(conn, lumen))["tam"] == 168_000_000
     assert traction.summaries(conn, lumen)["MRR"]["points"] == 6

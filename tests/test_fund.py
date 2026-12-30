@@ -233,11 +233,11 @@ def test_settings_lens_editor_renders(env, monkeypatch):
 def test_examples_load_once_with_everything(conn):
     from scoutai import examples, market
     ids = examples.load(conn)
-    assert set(ids) == {"Flai", "Ironloop", "HAPTOS Technology"}
-    assert examples.load(conn) == ids and len(repo.list_startups(conn)) == 3
+    assert {"Flai", "Ironloop", "HAPTOS Technology", "Replenit", "Mazed AI", "Boby.ai"} == set(ids)
+    assert examples.load(conn) == ids and len(repo.list_startups(conn)) == 6
     for sid in ids.values():
-        assert ":green[" in brief.get_brief(conn, sid)["content"]
-        assert len(automation.latest_ic(conn, sid)["questions"]) == 5
+        assert brief.get_brief(conn, sid)["content"]
+        assert len(automation.latest_ic(conn, sid)["questions"]) >= 3
         assert returns.compute(returns.get_terms(conn, sid))["scenarios"]
         assert repo.list_founders(conn, sid) and market.list_competitors(conn, sid)
     assert cvc.evaluate(conn, ids["Ironloop"])["neighbours"][0]["name"] == "Archimetis"

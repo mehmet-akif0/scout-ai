@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScoutAI — AI-Powered Startup Scouting</title>
+<meta name="description" content="Scout, research and evaluate startups with AI. Traction analysis, market sizing, competitor tracking and investment briefs — all in one workspace.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23E9C46A' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E9C46A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+html,body{background:#000!important;color:#fff}
+html,body{background:#000;background:var(--bg,#000);color:#fff;color:var(--text,#fff)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;border:none;background:none;cursor:pointer}
+
+:root{
+--bg:#000;--text:#fff;--muted:#9a9a9a;--accent:#E9C46A;--accent-dim:rgba(233,196,106,0.25);
+--green:#0F5A44;--green-light:#1a7a5e;
+--border:rgba(255,255,255,0.16);--border-soft:rgba(255,255,255,0.12);
+--logo:15.5px;--logo-mark:22px;--nav:14px;--nav-h:40px;
+--btn:13.5px;--btn-h:40px;--hero-btn-h:42px;
+--h1:48px;--lede:15.5px;--badge:12.5px;--stat-size:13.5px;
+--header-y:22px;--header-x:40px;--stats-x:72px;--stats-y:36px;
+--hero-gap:85px;--copy-max:860px;--lede-max:470px;
+}
+body{font-family:"Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+text-rendering:optimizeLegibility;overflow-x:hidden;position:relative}
+
+.grain{position:fixed;inset:0;z-index:100;pointer-events:none;opacity:.035;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+background-repeat:repeat;background-size:180px}
+
+.hero-bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+.hero-bg video{width:100%;height:100%;object-fit:cover}
+.hero-bg::after{content:'';position:absolute;inset:0;
+background:linear-gradient(to bottom,rgba(0,0,0,0.3) 0%,rgba(0,0,0,0.15) 40%,rgba(0,0,0,0.5) 100%)}
+
+.page{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100dvh}
+
+.header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+padding:var(--header-y) var(--header-x) 10px;z-index:50;position:relative}
+
+.logo{display:inline-flex;align-items:center;gap:9px;justify-self:start;
+font-size:var(--logo);font-weight:600;letter-spacing:-0.03em;color:#fff}
+.logo-mark{width:var(--logo-mark);height:var(--logo-mark)}
+.logo-suffix{font-weight:400;color:var(--accent)}
+
+#site-nav{display:flex;align-items:center;gap:8px;justify-self:center}
+.nav-pill{height:var(--nav-h);padding:0 18px;border-radius:7px;overflow:hidden;position:relative;
+border:1px solid rgba(198,198,198,0.55);
+background:linear-gradient(105deg,#050505 0%,#2a2a2a 48%,#4a4a4a 100%);
+color:#f3f3f3;font-size:var(--nav);font-weight:400;letter-spacing:-0.01em;white-space:nowrap;
+display:inline-flex;align-items:center;justify-content:center;
+transition:background .35s ease,border-color .35s ease,box-shadow .35s ease}
+.nav-pill::before{content:'';position:absolute;inset:0;
+background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.16) 50%,transparent 70%);
+transform:translateX(-120%);transition:transform .6s ease}
+.nav-pill:hover::before{transform:translateX(120%)}
+.nav-pill:hover{border-color:rgba(235,235,235,0.9);
+background:linear-gradient(105deg,#111 0%,#3a3a3a 45%,#6a6a6a 100%);
+box-shadow:0 0 18px rgba(200,210,230,0.18)}
+
+.header-cta{justify-self:end}
+
+.btn{position:relative;isolation:isolate;overflow:hidden;
+display:inline-flex;align-items:center;justify-content:center;
+height:var(--btn-h);padding:0 16px;border-radius:6px;
+font-size:var(--btn);font-weight:500;letter-spacing:-0.02em;line-height:1;
+white-space:nowrap;cursor:pointer;
+transition:background .35s,border .35s,box-shadow .35s,color .35s,filter .35s}
+.btn::after{content:'';position:absolute;inset:0;
+background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,0.45) 48%,transparent 76%);
+transform:translateX(-130%);transition:transform .65s ease;pointer-events:none}
+.btn:hover::after{transform:translateX(130%)}
+
+.btn-solid{background:linear-gradient(180deg,#E9C46A 0%,#d4a94a 48%,#c09030 100%);
+color:#111;border:1px solid #E9C46A;
+box-shadow:inset 0 1px 0 rgba(255,255,255,0.5)}
+.btn-solid:hover{background:linear-gradient(180deg,#f0d080 0%,#E9C46A 42%,#c8a040 100%);
+border-color:#f0d080;
+box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 0 22px rgba(233,196,106,0.35),0 8px 18px rgba(233,196,106,0.12)}
+
+.btn-ghost{background:linear-gradient(135deg,rgba(255,255,255,0.12),rgba(0,0,0,0.5) 46%,rgba(150,170,200,0.1));
+color:#fff;border:1px solid rgba(198,198,198,0.55);
+backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.btn-ghost:hover{border-color:rgba(220,230,255,0.8);
+box-shadow:0 0 24px rgba(170,200,255,0.28)}
+
+.hero{display:flex;align-items:flex-end;justify-content:center;
+padding:8px 24px var(--hero-gap);min-height:0}
+.hero-copy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;
+text-align:center;max-width:var(--copy-max);width:100%}
+
+.badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;
+padding:9px 15px;border:0;border-radius:5px;
+background:linear-gradient(90deg,rgba(15,90,68,0.6) 0%,rgba(15,90,68,0.3) 52%,rgba(0,0,0,0.6) 100%);
+color:#f2f2f2;font-size:var(--badge);font-weight:400;letter-spacing:-0.01em}
+.badge-star{display:inline-flex;filter:drop-shadow(0 0 3px rgba(233,196,106,0.6))}
+
+h1{font-size:var(--h1);font-weight:500;letter-spacing:-0.045em;line-height:1.12;color:#fff}
+.headline-line{display:block;overflow:hidden;padding:0.06em 0.15em 0.14em}
+h1 em{font-family:"Instrument Serif","Times New Roman",Times,serif;font-style:italic;
+font-weight:400;font-size:1.08em;letter-spacing:-0.03em;color:var(--accent)}
+
+.lede{max-width:var(--lede-max);margin-top:18px;color:#9a9a9a;
+font-size:var(--lede);font-weight:400;line-height:1.55;letter-spacing:-0.015em}
+
+.hero-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
+.hero-actions .btn{height:var(--hero-btn-h);padding:0 18px}
+
+.stats{display:flex;align-items:center;justify-content:space-between;gap:24px;
+padding:0 var(--stats-x) var(--stats-y);
+padding-bottom:max(var(--stats-y),env(safe-area-inset-bottom));color:#d8d8d8}
+.stat{display:inline-flex;align-items:center;gap:14px;
+font-size:var(--stat-size);letter-spacing:-0.015em;white-space:nowrap}
+.stat-icon{width:20px;height:20px;color:#e8e8e8;flex-shrink:0}
+
+.appear{animation-duration:1.05s;animation-fill-mode:both;
+animation-timing-function:cubic-bezier(0.16,1,0.3,1);animation-delay:var(--d,0.08s)}
+.appear.is-in,.hero-bg.is-in{animation:none;opacity:1;transform:none;clip-path:none;filter:none}
+
+@keyframes in-scale{from{opacity:0;transform:scale(0.84)}to{opacity:1;transform:none}}
+@keyframes in-soft{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes in-mask{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:none}}
+@keyframes in-pop{0%{opacity:0;transform:scale(0.9)}70%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+@keyframes in-btn{from{opacity:0;transform:translateY(18px) scale(0.94)}to{opacity:1;transform:none}}
+@keyframes in-side{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes in-stat{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes in-star{0%{opacity:0;transform:scale(0.2) rotate(-50deg)}65%{opacity:1;transform:scale(1.2) rotate(8deg)}100%{transform:none}}
+@keyframes in-em{from{opacity:0.35;filter:blur(4px)}to{opacity:1;filter:none}}
+
+.appear--scale{animation-name:in-scale}
+.appear--soft{animation-name:in-soft}
+.appear--mask{animation-name:in-mask}
+.appear--pop{animation-name:in-pop}
+.appear--btn{animation-name:in-btn}
+.appear--side{animation-name:in-side}
+.appear--stat{animation-name:in-stat}
+.badge-star{animation:in-star 0.9s cubic-bezier(0.16,1,0.3,1) 0.28s both}
+h1 em{animation:in-em 1.2s cubic-bezier(0.16,1,0.3,1) 0.72s both}
+
+.menu-backdrop{display:none;position:fixed;inset:0;z-index:40;
+background:rgba(8,8,8,0.42);opacity:0;visibility:hidden;
+transition:opacity .28s,visibility .28s}
+.burger{display:none;width:42px;height:42px;border-radius:6px;
+border:1px solid var(--border);background:rgba(8,8,8,0.55);
+z-index:60;place-items:center;cursor:pointer;
+transition:border-color .2s,background .2s}
+.burger:hover{border-color:rgba(255,255,255,0.32);background:rgba(255,255,255,0.05)}
+.burger-lines{display:flex;flex-direction:column;gap:5px;width:16px}
+.burger-lines span{display:block;width:100%;height:1.5px;background:#fff;border-radius:1px;
+transition:transform .25s,opacity .2s}
+body.menu-open .burger-lines span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+body.menu-open .burger-lines span:nth-child(2){opacity:0}
+body.menu-open .burger-lines span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+body.menu-open .menu-backdrop{opacity:1;visibility:visible;backdrop-filter:blur(24px)}
+
+@media(min-width:901px){
+html,body{height:100%;overflow:hidden}
+.page{height:100vh;height:100dvh;overflow:hidden}
+}
+@media(min-width:1280px) and (max-width:1599px){
+:root{--h1:54px;--lede:16px;--header-x:48px;--stats-x:80px;--copy-max:900px}
+}
+@media(min-width:1600px){
+:root{--logo:17px;--logo-mark:24px;--nav:15px;--nav-h:44px;--btn:15px;--btn-h:44px;
+--hero-btn-h:48px;--h1:64px;--lede:18px;--badge:13.5px;--stat-size:15px;
+--header-y:28px;--header-x:64px;--stats-x:96px;--stats-y:44px;
+--copy-max:980px;--lede-max:540px}
+.nav-pill{padding:0 20px}
+.badge{margin-bottom:26px}.lede{margin-top:22px}.hero-actions{margin-top:30px;gap:12px}
+.stat-icon{width:22px;height:22px}
+}
+@media(min-width:1920px){
+:root{--logo:18px;--logo-mark:26px;--nav:16px;--nav-h:48px;--btn:16px;--btn-h:48px;
+--hero-btn-h:52px;--h1:76px;--lede:20px;--badge:14.5px;--stat-size:16px;
+--header-y:32px;--header-x:80px;--stats-x:120px;--stats-y:52px;
+--copy-max:1120px;--lede-max:620px}
+.nav-pill{padding:0 22px}.btn{padding:0 22px}
+}
+@media(min-width:901px) and (max-width:1279px){
+:root{--logo:15px;--nav:13px;--nav-h:36px;--btn:13px;--btn-h:38px;--hero-btn-h:40px;
+--h1:42px;--lede:15px;--badge:12px;--stat-size:12.5px;
+--header-y:16px;--header-x:28px;--stats-x:36px;--stats-y:28px;
+--hero-gap:64px;--copy-max:760px;--lede-max:440px}
+.nav-pill{padding:0 14px}.badge{margin-bottom:16px}.lede{margin-top:14px}.hero-actions{margin-top:20px}
+}
+@media(min-width:901px) and (max-height:850px){
+:root{--header-y:14px;--stats-y:24px;--hero-gap:48px;--h1:40px}
+.badge{margin-bottom:12px}.lede{margin-top:12px}.hero-actions{margin-top:16px}
+}
+@media(min-width:901px) and (max-height:720px){
+:root{--h1:34px;--lede:14px;--hero-gap:32px;--stats-y:18px;--nav-h:30px;--btn-h:34px;--hero-btn-h:36px}
+.badge{margin-bottom:8px}
+}
+@media(max-width:900px){
+html,body{height:auto;overflow-y:auto}
+.page{min-height:100vh;min-height:100dvh}
+.header{grid-template-columns:1fr auto auto;gap:8px;
+padding:16px 18px 10px;padding-left:max(18px,env(safe-area-inset-left));
+padding-right:max(18px,env(safe-area-inset-right))}
+.logo,.header-cta,.burger{z-index:80}
+.burger{display:grid}
+#site-nav{display:none;position:fixed;inset:0;z-index:45;flex-direction:column;
+align-items:center;justify-content:center;gap:12px;
+padding:96px 22px 32px;padding-top:max(96px,calc(env(safe-area-inset-top) + 88px))}
+body.menu-open #site-nav{display:flex}
+.nav-pill{width:100%;height:56px;font-size:19px;border-radius:10px;justify-content:center}
+.hero{padding:20px 20px 64px;align-items:flex-end}
+.hero-copy{max-width:100%}
+.lede{max-width:100%}
+.stats{flex-direction:column;align-items:center;gap:16px;white-space:normal;
+padding:20px 20px 28px}
+:root{--logo:16px;--btn:15px;--btn-h:46px;--hero-btn-h:48px;
+--h1:36px;--lede:16.5px;--badge:13.5px;--stat-size:15px;
+--header-y:16px;--header-x:18px;--stats-x:20px;--stats-y:28px;--hero-gap:36px}
+}
+@media(max-width:560px){
+:root{--h1:34px;--lede:16px;--header-x:16px}
+.hero-actions{flex-direction:column;width:100%}
+.hero-actions .btn{width:100%}
+}
+
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after{transition:none!important;animation:none!important}
+.appear,.hero-bg,h1 em,.badge-star{opacity:1;transform:none;clip-path:none;filter:none}
+}
+
+::selection{background:var(--accent);color:#111}
+</style>
+</head>
+<body style="background:#000;color:#fff">
+
+<div class="grain" aria-hidden="true"></div>
+
+<div class="hero-bg" aria-hidden="true">
+<video autoplay muted loop playsinline preload="metadata">
+<source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261022_235442_c62146c2-3f2f-46c0-ab51-649a4aa26cf5.mp4" type="video/mp4">
+</video>
+</div>
+
+<div class="menu-backdrop" aria-hidden="true"></div>
+
+<div class="page">
+
+<header class="header">
+<a href="#top" class="logo appear appear--scale" style="--d:0.08s" aria-label="ScoutAI">
+<svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+<circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="2.2"/>
+<circle cx="16" cy="16" r="4.5" fill="currentColor"/>
+<line x1="16" y1="1.5" x2="16" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="16" y1="24" x2="16" y2="30.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="1.5" y1="16" x2="8" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="24" y1="16" x2="30.5" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
+Scout<span class="logo-suffix">AI</span>
+</a>
+
+<nav id="site-nav" aria-label="Primary">
+<a href="#features" class="nav-pill appear appear--scale" style="--d:0.16s">Features</a>
+<a href="#analysis" class="nav-pill appear appear--soft" style="--d:0.28s">Analysis</a>
+<a href="#research" class="nav-pill appear appear--scale" style="--d:0.40s">AI Research</a>
+<a href="https://github.com/mehmet-akif0/scout-ai" class="nav-pill appear appear--soft" style="--d:0.52s" target="_blank" rel="noopener">GitHub</a>
+</nav>
+
+<a href="https://scoutai-vc.streamlit.app" class="btn btn-solid header-cta appear appear--scale" style="--d:0.34s" target="_blank" rel="noopener">Open App</a>
+
+<button class="burger appear appear--scale" style="--d:0.34s" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
+<div class="burger-lines"><span></span><span></span><span></span></div>
+</button>
+</header>
+
+<main class="hero" id="top">
+<div class="hero-copy">
+<span class="badge appear appear--pop" style="--d:0.22s">
+<svg class="badge-star" width="18" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)" aria-hidden="true">
+<path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z"/>
+</svg>
+AI-Powered Startup Scouting
+</span>
+
+<h1>
+<span class="headline-line appear appear--mask" style="--d:0.42s">Scout <em>startups</em> with</span>
+<span class="headline-line appear appear--mask" style="--d:0.62s">AI research in minutes.</span>
+</h1>
+
+<p class="lede appear appear--soft" style="--d:0.82s;animation-duration:1.25s">
+Discover companies, run AI-powered research, track traction, size markets and draft investment briefs — all in one workspace.
+</p>
+
+<div class="hero-actions">
+<a href="https://scoutai-vc.streamlit.app" class="btn btn-solid appear appear--btn" style="--d:0.96s" target="_blank" rel="noopener">Try the Demo</a>
+<a href="https://github.com/mehmet-akif0/scout-ai" class="btn btn-ghost appear appear--side" style="--d:1.10s" target="_blank" rel="noopener">View on GitHub</a>
+</div>
+</div>
+</main>
+
+<footer class="stats">
+<div class="stat appear appear--stat" style="--d:1.12s">
+<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+<rect x="9" y="3" width="6" height="4" rx="1"/>
+<path d="M9 14l2 2 4-4"/>
+</svg>
+Full pipeline tracking
+</div>
+<div class="stat appear appear--stat" style="--d:1.28s">
+<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+</svg>
+AI research with source verification
+</div>
+<div class="stat appear appear--stat" style="--d:1.44s">
+<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 3v18h18"/>
+<path d="M7 16l4-4 4 4 5-5"/>
+</svg>
+Traction, market &amp; competitor analysis
+</div>
+</footer>
+
+</div>
+
+<script>
+(function(){
+document.querySelectorAll('.appear').forEach(function(el){
+el.addEventListener('animationend',function(){el.classList.add('is-in')},{once:true});
+});
+requestAnimationFrame(function(){requestAnimationFrame(function(){
+document.querySelectorAll('.appear').forEach(function(el){
+var anims=el.getAnimations();
+var running=anims.some(function(a){return a.playState==='running'||a.playState==='finished'});
+if(!running)el.classList.add('is-in');
+});
+var bg=document.querySelector('.hero-bg');
+if(bg)bg.classList.add('is-in');
+})});
+
+var burger=document.querySelector('.burger');
+var nav=document.getElementById('site-nav');
+var backdrop=document.querySelector('.menu-backdrop');
+function closeMenu(){document.body.classList.remove('menu-open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Open menu')}
+function openMenu(){document.body.classList.add('menu-open');burger.setAttribute('aria-expanded','true');burger.setAttribute('aria-label','Close menu')}
+burger.addEventListener('click',function(){document.body.classList.contains('menu-open')?closeMenu():openMenu()});
+nav.querySelectorAll('.nav-pill').forEach(function(a){a.addEventListener('click',closeMenu)});
+backdrop.addEventListener('click',closeMenu);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+window.matchMedia('(min-width:901px)').addEventListener('change',function(e){if(e.matches)closeMenu()});
+})();
+</script>
+</body>
+</html>

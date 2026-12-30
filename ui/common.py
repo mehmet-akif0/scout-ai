@@ -401,6 +401,9 @@ def seed_public_demo(conn) -> None:
         market.update_competitor(conn, c["id"], target_customers="Accounting firms (fictional)"
                                  if c["name"].startswith("Ledgerly") else "Freelancers and micro shops (fictional)",
                                  business_model="B2B SaaS")
+    # Real companies with full VC case-study memos (public facts, assumptions marked (est.)).
+    from scoutai import examples
+    examples.load(conn)
 
 
 CSS = """

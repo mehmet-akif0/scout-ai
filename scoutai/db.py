@@ -15,7 +15,7 @@ from pathlib import Path
 
 DEFAULT_DB_PATH = Path(os.environ.get("SCOUTAI_DB", Path(__file__).resolve().parent.parent / "data" / "scoutai.db"))
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 # Every profile column on `startups`, in display order. Used both for creating
 # the table and for adding missing columns to databases made by older versions.
@@ -229,6 +229,11 @@ CREATE TABLE IF NOT EXISTS logos (
     checked_at TEXT,
     note TEXT
 );
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_rounds_startup ON funding_rounds(startup_id);
 CREATE INDEX IF NOT EXISTS idx_events_startup ON timeline_events(startup_id);
 CREATE INDEX IF NOT EXISTS idx_competitors_startup ON competitors(startup_id);
@@ -354,3 +359,18 @@ def migrate(conn: sqlite3.Connection, path: str = ":memory:") -> None:
             (now_iso(),),
         )
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def get_setting(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
+    r = conn.execute("SELECT value FROM app_settings WHERE key=?", (key,)).fetchone()
+    return r["value"] if r and r["value"] is not None else default
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str | None) -> None:
+    with conn:
+        if value is None:
+            conn.execute("DELETE FROM app_settings WHERE key=?", (key,))
+        else:
+            conn.execute("""INSERT INTO app_settings (key, value, updated_at) VALUES (?,?,?)
+                            ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at""",
+                         (key, value, now_iso()))

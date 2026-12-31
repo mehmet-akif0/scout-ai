@@ -1,4 +1,4 @@
-"""Borusan Ventures example deals: Flai (portfolio follow-on), Ironloop (new seed) and HAPTOS (pre-seed).
+"""Example deals: Flai (portfolio follow-on), Ironloop (new seed) and HAPTOS (pre-seed).
 
 Each company is loaded with a full profile, founders, rounds, signals and risks, competitors, sources,
 deal terms, a VC case-study memo and IC questions, so every fund feature can be shown on real companies.
@@ -20,15 +20,15 @@ COLLECTION = "Example deals with VC case-study memos"
 # ---------------------------------------------------------------------------------------------------------------
 
 FLAI_MEMO = """## Situational overview
-- Flai, a Borusan Ventures portfolio company, sells an AI-native CRM and voice agents to US car dealerships (revenue up ~20x in 12 months; ~50,000 appointments booked per month)
-- Raised a $27M Series A led by Base10 Partners in October 2026, one year after its $4.5M seed (First Round Capital lead, Borusan participating); total raised ~$33M:
-  - Borusan was not named among Series A participants (Toyota Ventures, First Round, YC, Friedkin Group, Findlay Automotive)
+- Flai, a the fund portfolio company, sells an AI-native CRM and voice agents to US car dealerships (revenue up ~20x in 12 months; ~50,000 appointments booked per month)
+- Raised a $27M Series A led by Base10 Partners in October 2026, one year after its $4.5M seed (First Round Capital lead, the group participating); total raised ~$33M:
+  - the group was not named among Series A participants (Toyota Ventures, First Round, YC, Friedkin Group, Findlay Automotive)
   - Assumed seed check of $300K for ~1.5%, diluted to ~1.2% after the Series A (est.)
   - A Series B is likely within 12–18 months; holding ~1.2% at an assumed $60M raise would take ~$720K (est.)
 ## Recommendations
-- **Reserve ~$720K for our Series B pro-rata, conditional on a Borusan Otomotiv pilot starting first:**
+- **Reserve ~$720K for our Series B pro-rata, conditional on a the auto division pilot starting first:**
   - ✔ Best traction in the portfolio and a customer-driven cap table (dealer groups invested in the A)
-  - ✔ Strategic fit: Borusan Otomotiv runs 25 dealers and 46 service points for BMW, MINI and JLR in Türkiye
+  - ✔ Strategic fit: the auto division runs 25 dealers and 46 service points for BMW, MINI and JLR in Türkiye
   - ✔ Skipping a second consecutive round would send a negative signal and end our seat at the table
     - Follow-on dollars return less than seed dollars (see exit analysis), so the pilot must carry part of the case
   - ✘ Absolute ARR is undisclosed; "20x" is measured off an unknown base and needs diligence
@@ -58,10 +58,10 @@ VERDICT: Organizational | green | Founders with direct voice-AI and data experie
 - Built the first product inside a dealership service bay and visited ~400 dealerships early on:
   - Next gap: a senior enterprise sales leader for top-50 dealer groups
 VERDICT: Strategic fit | green | Clearest mobility link in the portfolio after DC Connected
-- Pilot a Turkish-language Flai agent across Borusan Otomotiv's service network (appointments, recall campaigns):
-  - Borusan becomes Flai's first non-US reference customer
+- Pilot a Turkish-language Flai agent across the auto division's service network (appointments, recall campaigns):
+  - The group becomes Flai's first non-US reference customer
   - Flai (sales and booking) pairs with DC Connected (service diagnostics) to cover the full dealer workflow
-- Borusan's EV charging network "5" (550+ points, 100,000+ customers) is another customer-contact layer for the same agents
+- the EV charging network "5" (550+ points, 100,000+ customers) is another customer-contact layer for the same agents
 VERDICT: Forward Plans | green | Warrants a conversation with leadership on international expansion
 - Invest aggressively in product and engineering to become the system dealerships run on
 - Expand within top-50 US dealer groups
@@ -89,13 +89,13 @@ IRONLOOP_MEMO = """## Situational overview
 - Ironloop (New York, founded 2025) builds OT security and compliance software that runs inside the plant fence: on-prem, air-gapped or hybrid
 - Co-founders Josh Ross (CEO) and Jake Fine met at Penn; go-to-market is led by Megan Saunders, formerly at the Defense Innovation Unit (DIU)
 - Early signals: emerged from stealth in 2026; Transit Tech Lab 2026 cohort and Industry 4.0 Accelerator; Ignition Technology Provider since November 2026; first investment of Red Glass Ventures, a new $150M physical-AI fund:
-  - Josh Ross spoke at Borusan AI Studio Meetup'26 in Istanbul at Timo Kilp's invitation, so the relationship already exists
+  - Josh Ross spoke at the innovation lab Meetup'26 in Istanbul at Timo Kilp's invitation, so the relationship already exists
   - Assumed seed round of ~$6M at ~$30M post-money (est.)
-  - Proposed Borusan check: $500K for ~1.7% (est.)
+  - Proposed proposed check: $500K for ~1.7% (est.)
 ## Recommendations
-- **Invest $500K in the seed alongside a lead, paired with a design-partner pilot at one Borusan plant:**
+- **Invest $500K in the seed alongside a lead, paired with a design-partner pilot at one the group plant:**
   - ✔ OT security is the missing layer of our industrial-AI thesis: every Archimetis or Omen deployment connects more plant equipment
-  - ✔ Borusan is a natural first customer: pipe mills in Türkiye and Houston, Gemlik port, 937 MW of renewable assets, Borusan Cat power systems
+  - ✔ The group is a natural first customer: pipe mills in Türkiye and Houston, Gemlik port, 937 MW of renewable assets, the heavy equipment division power systems
   - ✔ Strategic exits are proven: industrial groups keep buying OT security companies
   - ✘ Crowded category (Nozomi, Claroty, Dragos), with IT security vendors moving in; differentiation has to hold
   - ✘ Revenue and customer count are undisclosed
@@ -122,10 +122,10 @@ VERDICT: Organizational | green | Engineering-heavy founders, defense-grade go-t
 - Founders built software for safety-critical autonomous vehicles and took real-time sensing hardware to production
 - Megan Saunders (ex-DIU) brings government and critical-infrastructure buyers:
   - Gap: OT field engineers with plant credibility
-VERDICT: Strategic fit | green | Directly usable across Borusan's plants and assets
-- Pilot at a Borusan Pipe mill (Gemlik or Houston): OT asset inventory and configuration drift monitoring
-- Expand to Borusan EnBW wind and storage sites and Borusan Port
-- Fits Borusan AI Studio's agenda, which already covered cybersecurity at Meetup'26
+VERDICT: Strategic fit | green | Directly usable across the group's plants and assets
+- Pilot at a the steel division mill (Gemlik or Houston): OT asset inventory and configuration drift monitoring
+- Expand to the energy division wind and storage sites and the logistics division
+- Fits the innovation lab's agenda, which already covered cybersecurity at Meetup'26
 VERDICT: Forward Plans | green | Clear plan; warrants a deeper look at the sales motion
 - Convert design partners into paid deployments across target sectors
 - Deepen integrations with industrial platforms, starting with Ignition
@@ -153,12 +153,12 @@ HAPTOS_MEMO = """## Situational overview
 - The research comes out of the ARIA-funded TERN programme; HAPTOS won second prize (£10K from Cambridge Innovation Capital) and the Audience Prize at Cambridge's Postdoc Venture Creation Challenge in November 2026:
   - Spin-out and IP licensing with the university are likely still in progress (est.)
   - Assumed pre-seed of ~$2M at ~$8M post-money (est.)
-  - Proposed Borusan check: $250K for ~3.1% (est.)
+  - Proposed proposed check: $250K for ~3.1% (est.)
 ## Recommendations
 - **Invest $250K in the pre-seed and introduce HAPTOS to Lute as a hardware partner:**
   - ✔ Touch is the bottleneck we already backed in Lute; HAPTOS supplies the sensor layer underneath touch-based models
   - ✔ Rare commercial depth for a university team: the CTO spent eight years as a startup CTO taking conductive materials to market
-  - ✔ A Turkish CTO opens a route to Turkish manufacturing partners and Borusan sites for pilots
+  - ✔ A Turkish CTO opens a route to Turkish manufacturing partners and group sites for pilots
   - ✘ Pre-revenue hardware; scaling e-skin manufacturing is hard and capital-intensive
   - ✘ Lute co-designs its own tactile sensors; HAPTOS must win as a supplier rather than compete
 - **Exit in 6–8 years at an expected ~$300M ($150–600M) strategic sale. MOIC ~15x (7.5–30x); IRR ~47% (33–63%) (est.):**
@@ -185,8 +185,8 @@ VERDICT: Organizational | orange | Deep science team; a commercial lead is the g
   - Gap: a commercial co-founder or head of business development
 VERDICT: Strategic fit | green | Completes the touch stack next to Lute
 - HAPTOS skin plus Lute's tactile foundation models = hardware and intelligence for robot touch
-- Pilot robots at Borusan logistics sites and Borusan Otomotiv parts handling
-- Borusan Cat's mining and construction customers as a later harsh-environment testbed
+- Pilot robots at the group's logistics sites and the auto division parts handling
+- the heavy equipment division's mining and construction customers as a later harsh-environment testbed
 VERDICT: Forward Plans | green | Warrants a conversation on spin-out terms and first vertical
 - Complete the spin-out and IP license; close the pre-seed
 - Ship evaluation kits to robot integrators
@@ -228,7 +228,7 @@ EXAMPLES = [
             "customers": "More than 10 of the top 50 US dealer groups", "employees": "~40",
             "total_raised": "~$33M", "last_round": "Series A, $27M (Oct 2026, Base10 Partners)",
             "why_now": "Voice AI reached near-human fluency in 2025; dealers still run on decades-old software",
-            "notes": "Borusan Ventures invested in the seed (Oct 2025). Open question: Series B pro-rata.",
+            "notes": "The fund invested in the seed (Oct 2025). Open question: Series B pro-rata.",
             "tags": TAG,
         },
         "source": "https://dealroom.co/news/160361-flai-lands-27m-series-a-as-ai-dealership-software-books-50-000-appointme/",
@@ -238,9 +238,9 @@ EXAMPLES = [
             ("Juan Alzugaray", "Co-founder", None, "Former Netflix data scientist"),
         ],
         "rounds": [
-            ("Seed", "2025-10", 4_500_000, "First Round Capital (lead), Borusan Ventures, Y Combinator, Innovation "
+            ("Seed", "2025-10", 4_500_000, "First Round Capital (lead), the fund, Y Combinator, Innovation "
              "Endeavors, Liquid 2 Ventures, SV Angel",
-             "https://www.borusan.com/en/news/borusan-ventures-invests-in-flai-a-company-developing-ai-solutions-for-car-dealerships"),
+             "https://example.com"),
             ("Series A", "2026-10", 27_000_000, "Base10 Partners (lead), Toyota Ventures, First Round Capital, "
              "Y Combinator, Friedkin Group, Findlay Automotive",
              "https://dealroom.co/news/160361-flai-lands-27m-series-a-as-ai-dealership-software-books-50-000-appointme/"),
@@ -255,21 +255,21 @@ EXAMPLES = [
             ("Crowded dealership voice-AI category", "Toma (YC, a16z, $17M) and legacy IVR vendors compete",
              "What is Flai's win rate against Toma?"),
         ],
-        "questions": ["Would Flai localize a Turkish-language agent for a Borusan Otomotiv pilot?"],
+        "questions": ["Would Flai localize a Turkish-language agent for a the auto division pilot?"],
         "competitors": [("Toma", "Voice AI for car dealerships (YC, a16z, $17M)",
                          "Flai has expanded into a full AI-native CRM")],
-        "status": "Pitched", "next_action": "Propose a Borusan Otomotiv service-drive pilot before the Series B",
+        "status": "Pitched", "next_action": "Propose a the auto division service-drive pilot before the Series B",
         "terms": {"check": 720_000, "post_money": 400_000_000, "round_size": 60_000_000, "dilution_pct": 25,
                   "years": 4, "exit_low": 800_000_000, "exit_base": 1_200_000_000, "exit_high": 2_000_000_000},
         "memo_title": "Flai (portfolio follow-on)", "memo": FLAI_MEMO,
         "sources": [("TechCrunch, seed", "https://techcrunch.com/2025/10/03/flai-is-the-latest-startup-bringing-ai-to-car-dealerships/"),
-                    ("Borusan, investment note", "https://www.borusan.com/en/news/borusan-ventures-invests-in-flai-a-company-developing-ai-solutions-for-car-dealerships"),
+                    ("the group, investment note", "https://example.com"),
                     ("Dealroom, Series A", "https://dealroom.co/news/160361-flai-lands-27m-series-a-as-ai-dealership-software-books-50-000-appointme/"),
-                    ("Borusan Otomotiv", "https://www.borusan.com/en/group-companies/borusan-otomotiv-group")],
+                    ("the auto division", "https://example.com")],
         "ic": [
             ("Why put more money in at a much higher price instead of keeping the seed stake?",
              "Skipping a second round would signal weak conviction and lose our seat; the follow-on is sized to hold "
-             "~1.2% and is conditional on a Borusan Otomotiv pilot, which is where the strategic return comes from."),
+             "~1.2% and is conditional on a the auto division pilot, which is where the strategic return comes from."),
             ("The follow-on only returns ~2.3x. Why is that good enough?",
              "It is not good enough on its own: the case is the whole position (~10x on ~$1.0M, est.) plus the pilot. "
              "Without the pilot we should take only part of the pro-rata."),
@@ -297,7 +297,7 @@ EXAMPLES = [
             "target_customers": "Plants in manufacturing, energy, defense, oil and gas and life sciences",
             "traction": "Generating revenue (PitchBook); Ignition Technology Provider; Transit Tech Lab 2026",
             "why_now": "Plants are connecting more equipment while AI makes attacks cheaper and faster",
-            "notes": "Founder Josh Ross spoke at Borusan AI Studio Meetup'26 at Timo Kilp's invitation.",
+            "notes": "Founder Josh Ross spoke at the innovation lab Meetup'26 at Timo Kilp's invitation.",
             "tags": TAG,
         },
         "source": "https://www.ironloop.com/",
@@ -344,8 +344,8 @@ EXAMPLES = [
             ("Is $30M post-money (est.) justified with undisclosed revenue?",
              "Only if paid deployments exist; the terms are assumptions. A 10x needs a ~$600M exit, which the Nozomi deal "
              "(~$1B) shows is reachable for a category leader."),
-            ("Which Borusan business uses it first?",
-             "A Borusan Pipe mill in Gemlik or Houston: OT asset inventory and drift monitoring, then Borusan EnBW sites and the port."),
+            ("Which the group business uses it first?",
+             "A the steel division mill in Gemlik or Houston: OT asset inventory and drift monitoring, then the energy division sites and the port."),
             ("Is the team strong enough to sell to plants?",
              "Strong engineering and a defense-grade go-to-market lead (ex-DIU); the gap is OT field engineers with plant credibility."),
             ("Who are the buyers?",
@@ -739,7 +739,7 @@ def _memo_document(ex: dict) -> str:
     body = templates.format_verdicts(ex["memo"])
     return "\n".join([
         f"# VC Case Study – Investment Memo: {ex['memo_title']}",
-        "_Prepared by Mehmet Akif Alpay for Borusan Ventures · VC case study format · facts from public sources as of "
+        "_Prepared for VC case study demo · VC case study format · facts from public sources as of "
         "December 2026 · figures marked (est.) are illustrative assumptions_", "",
         body.strip(), "", f"Sources: {sources}", ""])
 
@@ -756,7 +756,7 @@ def _store_ic(conn, sid: int, ex: dict) -> None:
 def load(conn) -> dict[str, int]:
     """Adds the example deals (skipping any already present). Returns {name: startup id}."""
     if not cvc.get_lens(conn):
-        cvc.save_lens(conn, cvc.BORUSAN_PRESET)
+        cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
     if templates.get_choice(conn) == "standard":
         templates.set_choice(conn, "case_study")
     ids: dict[str, int] = {}

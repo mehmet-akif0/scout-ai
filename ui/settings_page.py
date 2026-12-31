@@ -104,9 +104,9 @@ def _lens(conn):
                "Matching is by keywords in the record, shown with the words that matched.")
     lens = cvc.get_lens(conn)
     if not lens:
-        if st.button("Use the Borusan Ventures preset", icon=":material/bolt:"):
-            cvc.save_lens(conn, cvc.BORUSAN_PRESET)
-            flash("Borusan Ventures lens turned on.")
+        if st.button("Use the example preset", icon=":material/bolt:"):
+            cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
+            flash("Example CVC lens turned on.")
             st.rerun()
         lens = {"name": "", "parent": "", "units": [], "portfolio": [], "coinvestors": []}
     with st.expander(f"{lens['name'] or 'New lens'}" + (f" · {len(lens['units'])} businesses, "
@@ -114,8 +114,8 @@ def _lens(conn):
                      expanded=not lens["units"], icon=":material/domain:"):
         with st.form("cvc_lens", border=False):
             c1, c2 = st.columns(2)
-            name = c1.text_input("Fund", lens.get("name", ""), placeholder="e.g. Borusan Ventures")
-            parent = c2.text_input("Parent company", lens.get("parent", ""), placeholder="e.g. Borusan Group")
+            name = c1.text_input("Fund", lens.get("name", ""), placeholder="e.g. Acme Ventures")
+            parent = c2.text_input("Parent company", lens.get("parent", ""), placeholder="e.g. Acme Group")
             st.markdown("**Businesses that could pilot a startup** · keywords comma-separated; a keyword matches the "
                         "start of a word, so *manufactur* finds manufacturing")
             units = st.data_editor(_table(lens["units"], ["name", "description", "keywords", "pilot"]),

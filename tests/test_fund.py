@@ -60,21 +60,21 @@ def test_lens_off_by_default(conn):
     assert cvc.evaluate(conn, sid) is None and cvc.context_lines(conn, sid) == []
 
 
-def test_borusan_lens_finds_pilot_neighbours_and_coinvestor(conn):
+def test_example_lens_finds_pilot_neighbours_and_coinvestor(conn):
     sid = _ironloop(conn)
-    cvc.save_lens(conn, cvc.BORUSAN_PRESET)
+    cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
     fit = cvc.evaluate(conn, sid)
     top = fit["units"][0]
-    assert top["name"] == "Borusan Pipe" and "SCADA" in top["hits"]
+    assert top["name"] == "Steel Division" and "SCADA" in top["hits"]
     assert any(n["name"] == "Archimetis" for n in fit["neighbours"])
     assert [c["name"] for c in fit["coinvestors"]] == ["MCJ"]
     prompt, _, _ = automation.memo_context(conn, sid)
-    assert "Corporate fit for Borusan Ventures" in prompt and "MCJ" in prompt
+    assert "Corporate fit for Example CVC" in prompt and "MCJ" in prompt
 
 
 def test_thin_record_is_unknown_not_a_poor_fit(conn):
     sid = repo.create_startup(conn, {"name": "Stealth Co"})
-    cvc.save_lens(conn, cvc.BORUSAN_PRESET)
+    cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
     fit = cvc.evaluate(conn, sid)
     assert not fit["enough"] and {u["result"] for u in fit["units"]} == {"unknown"}
 
@@ -165,12 +165,12 @@ def test_custom_without_sample_falls_back_to_standard(conn):
 
 def test_ic_questions_parsed_and_stored(conn):
     sid = _ironloop(conn)
-    cvc.save_lens(conn, cvc.BORUSAN_PRESET)
+    cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
     p = Recorder("Q: Why now?\nA: Plants connect OT to IT [1].\nQ: Who buys it?\nA: Not in the record yet: map acquirers.")
     automation.generate_ic(conn, sid, p)
     run = automation.latest_ic(conn, sid)
     assert run["status"] == "succeeded" and len(run["questions"]) == 2
-    assert "Borusan Ventures" in p.systems[0] and "Borusan Group" in p.systems[0]
+    assert "Example CVC" in p.systems[0] and "Example Industrial Group" in p.systems[0]
 
 
 def test_ic_unreadable_output_fails_cleanly(conn):
@@ -212,8 +212,8 @@ def test_profile_with_lens_memo_and_ic_renders(env, monkeypatch):
     assert not at.exception, at.exception
     at.button(key=f"lens_preset_{sid}").click().run()
     assert not at.exception, at.exception
-    assert cvc.get_lens(env)["name"] == "Borusan Ventures"
-    assert any("Borusan Pipe" in m.value for m in at.markdown)
+    assert cvc.get_lens(env)["name"] == "Example CVC"
+    assert any("Steel Division" in m.value for m in at.markdown)
     returns.save_terms(env, sid, {"check": 5e5, "post_money": 3e7, "exit_base": 6e8})
     templates.set_choice(env, "case_study")
     automation.generate_memo(env, sid, DemoProvider())
@@ -224,7 +224,7 @@ def test_profile_with_lens_memo_and_ic_renders(env, monkeypatch):
 
 
 def test_settings_lens_editor_renders(env, monkeypatch):
-    cvc.save_lens(env, cvc.BORUSAN_PRESET)
+    cvc.save_lens(env, cvc.EXAMPLE_PRESET)
     at = page("settings", monkeypatch)
     assert not at.exception, at.exception
     assert any("Corporate VC lens" in m.value for m in at.markdown)
@@ -243,7 +243,7 @@ def test_examples_load_once_with_everything(conn):
     assert cvc.evaluate(conn, ids["Ironloop"])["neighbours"][0]["name"] == "Archimetis"
     assert cvc.evaluate(conn, ids["HAPTOS Technology"])["neighbours"][0]["name"] == "Lute"
     flai = cvc.evaluate(conn, ids["Flai"])
-    assert flai["units"][0]["name"] == "Borusan Otomotiv"
+    assert flai["units"][0]["name"] == "Auto Distribution"
     assert [c["name"] for c in flai["coinvestors"]] == ["Base10 Partners"]  # no pairing that points back at Flai
 
 

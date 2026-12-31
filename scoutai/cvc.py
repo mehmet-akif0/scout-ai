@@ -5,7 +5,7 @@ already knows.
 Like thesis fit there is no numeric score. Every result names the words in the
 record that produced it, and a thin record is reported as "not enough data",
 never as a poor fit. The lens is configuration (stored as JSON), so it works for
-any corporate fund; a Borusan Ventures preset is included.
+any corporate fund; an example preset is included.
 """
 from __future__ import annotations
 
@@ -19,32 +19,32 @@ TEXT_FIELDS = ["name", "one_liner", "description", "sector", "product", "target_
                "why_now", "traction", "customers", "notes", "tags"]
 MIN_WORDS = 12  # below this the record is too thin to judge
 
-BORUSAN_PRESET = {
-    "name": "Borusan Ventures",
-    "parent": "Borusan Group",
+EXAMPLE_PRESET = {
+    "name": "Example CVC",
+    "parent": "Example Industrial Group",
     "as_of": "December 2026, public announcements",
     "units": [
-        {"name": "Borusan Pipe", "description": "Steel pipe mills in Gemlik (Turkey) and Houston (US)",
+        {"name": "Steel Division", "description": "Steel pipe mills in Turkey and the US",
          "pilot": "Run it on one mill line: downtime, quality, scrap or OT security",
          "keywords": ["steel", "pipe", "mill", "plant", "factory", "manufactur", "process industr", "refiner",
                       "chemical", "industrial", "downtime", "quality control", "scrap", "metal", "OT security",
                       "SCADA", "PLC", "operational technology", "predictive maintenance"]},
-        {"name": "Borusan Cat", "description": "Caterpillar dealer: construction, mining, power systems, rental",
+        {"name": "Heavy Equipment", "description": "Caterpillar dealer: construction, mining, power systems, rental",
          "pilot": "Equip part of the rental or customer fleet; test with the service team",
          "keywords": ["caterpillar", "heavy equipment", "machine", "fleet", "mining", "construction", "telematics",
                       "fluid", "generator", "power system", "uptime", "spare part", "field service", "rental"]},
-        {"name": "Borusan Otomotiv", "description": "BMW, MINI and JLR distributor with a dealer and service network",
+        {"name": "Auto Distribution", "description": "BMW, MINI and JLR distributor with a dealer and service network",
          "pilot": "One dealership or service point: sales, after-sales or customer contact",
          "keywords": ["car", "automotive", "auto dealer", "dealership", "vehicle", "after-sales", "aftersales",
                       "diagnos", "service appointment", "used car", "mobility", "CRM"]},
-        {"name": "Borusan EnBW Enerji", "description": "Wind and solar generation with battery storage under way",
+        {"name": "Energy", "description": "Wind and solar generation with battery storage under way",
          "pilot": "Forecasting, trading or asset monitoring on one renewable site",
          "keywords": ["energy", "battery", "storage", "grid", "wind", "solar", "renewable", "hydrogen", "nuclear",
                       "power plant", "utility", "electricity", "lithium", "critical mineral"]},
-        {"name": "EV charging (\"5\")", "description": "Borusan's public EV charging network",
+        {"name": "EV Charging", "description": "Public EV charging network",
          "pilot": "Software or hardware on part of the charging network",
          "keywords": ["EV charging", "charging station", "charger", "electric vehicle", "e-mobility"]},
-        {"name": "Borusan Port & Logistics", "description": "Gemlik port and warehouse / supply-chain operations",
+        {"name": "Port & Logistics", "description": "Port and warehouse / supply-chain operations",
          "pilot": "One terminal or warehouse: throughput, robotics or cargo visibility",
          "keywords": ["port", "maritime", "shipping", "container", "cargo", "terminal", "logistic", "warehouse",
                       "robot", "picking", "supply chain", "inventory", "freight"]},
@@ -74,7 +74,7 @@ BORUSAN_PRESET = {
     "coinvestors": [
         {"name": "Virta Ventures", "aliases": ["Virta"], "companies": ["Tyba", "Everstar", "Project Omega"]},
         {"name": "MCJ", "aliases": ["MCJ Collective", "MCJ"], "companies": ["Fourier", "Archimetis"],
-         "note": "Borusan is also an LP in MCJ"},
+         "note": "The fund is also an LP in MCJ"},
         {"name": "LMNT Ventures", "aliases": ["LMNT"], "companies": ["Omen", "Bluecore Energy"]},
         {"name": "Creandum", "aliases": ["Creandum"], "companies": ["Causa Prima"]},
         {"name": "Kfund", "aliases": ["Kfund"], "companies": ["Causa Prima"]},

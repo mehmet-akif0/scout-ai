@@ -18,9 +18,9 @@ def corporate_fit_tab(conn, s):
     if not fit:
         st.write("Set up a corporate VC lens to see which parent-company business could pilot this startup, "
                  "which portfolio companies it sits next to, and which of its investors the fund already knows.")
-        if st.button("Use the Borusan Ventures preset", icon=":material/bolt:", key=f"lens_preset_{s['id']}"):
-            cvc.save_lens(conn, cvc.BORUSAN_PRESET)
-            flash("Borusan Ventures lens turned on. Edit it in Settings.")
+        if st.button("Use the example preset", icon=":material/bolt:", key=f"lens_preset_{s['id']}"):
+            cvc.save_lens(conn, cvc.EXAMPLE_PRESET)
+            flash("Example CVC lens turned on. Edit it in Settings.")
             st.rerun()
         st.page_link(PAGES["settings"], label="Or build your own lens in Settings", icon=":material/tune:")
         return

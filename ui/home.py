@@ -23,10 +23,10 @@ def _empty_state(conn):
             load_samples(conn)
             flash("Sample startups added. They're tagged “sample” – delete them anytime.")
             st.rerun()
-        if c4.button("Load Borusan example deals", icon=":material/description:",
-                     help="Flai, Ironloop and HAPTOS with VC case-study memos, deal terms and IC questions"):
+        if c4.button(“Load example deals”, icon=”:material/description:”,
+                     help=”6 startups with VC case-study memos, deal terms and IC questions”):
             examples.load(conn)
-            flash("Flai, Ironloop and HAPTOS added with their memos. They're tagged “example”.")
+            flash(“Example deals added with their memos. They're tagged “example”.”)
             st.rerun()
 
 

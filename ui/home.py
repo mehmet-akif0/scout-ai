@@ -21,12 +21,12 @@ def _empty_state(conn):
         c2.page_link(PAGES["data"], label="Import a CSV", icon=":material/upload:")
         if c3.button("Load 3 fictional samples", icon=":material/science:"):
             load_samples(conn)
-            flash("Sample startups added. They're tagged “sample” – delete them anytime.")
+            flash('Sample startups added. Tagged "sample" \u2013 delete them anytime.')
             st.rerun()
-        if c4.button(“Load example deals”, icon=”:material/description:”,
-                     help=”6 startups with VC case-study memos, deal terms and IC questions”):
+        if c4.button("Load example deals", icon=":material/description:",
+                     help="6 startups with VC case-study memos, deal terms and IC questions"):
             examples.load(conn)
-            flash(“Example deals added with their memos. They're tagged “example”.”)
+            flash('Example deals added with their memos. Tagged "example".')
             st.rerun()
 
 

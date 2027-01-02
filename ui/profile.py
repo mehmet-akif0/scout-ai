@@ -12,6 +12,7 @@ from datetime import date
 import streamlit as st
 
 from scoutai import automation, brief, intel, logos, pipeline, repo, research, templates, thesis
+from scoutai.pdf_export import memo_to_pdf
 from scoutai.providers import MODES, estimate_cost, estimate_memo_cost
 from scoutai.repo import FIELD_LABELS
 from ui import charts
@@ -78,6 +79,7 @@ def render():
     _snapshot(conn, s, counts)
     _metric_strip(conn, s, meta)
     _action_bar(conn, s)
+    _memo_display(conn, s)
 
     default_tab = max(counts, key=counts.get) if counts else None
     # Fixed labels and key: the selected tab survives reruns (accepting a finding never jumps elsewhere).
@@ -304,6 +306,20 @@ def _action_bar(conn, s):
                         st.error(str(e))
 
 
+def _memo_display(conn, s):
+    sid = s["id"]
+    saved = brief.get_brief(conn, sid)
+    if not saved:
+        return
+    with st.container(border=True, key=f"memo_inline_{sid}"):
+        st.markdown("#### Investment Memo")
+        st.markdown(saved["content"].replace("\n## ", "\n#### ").replace("# ", "### ", 1))
+        pdf_bytes = memo_to_pdf(templates.plain(saved["content"]), s["name"])
+        st.download_button("Download PDF", pdf_bytes, file_name=f"{s['name']} memo.pdf",
+                           mime="application/pdf", icon=":material/picture_as_pdf:",
+                           key=f"memo_pdf_{sid}")
+
+
 def _field_view(s, meta, field):
     value = repo.clean(s.get(field))
     m = meta.get(field, {})
@@ -514,11 +530,11 @@ def _brief(conn, s):
         st.code(templates.plain(saved["content"]), language="markdown", wrap_lines=True)
     else:
         with st.container(border=True, key=f"brief_read_{sid}"):
-            # Smaller headings on screen; the saved/copied Markdown keeps # and ##.
             st.markdown(saved["content"].replace("\n## ", "\n#### ").replace("# ", "### ", 1))
     c1, c2, _ = st.columns([1, 1.4, 2])
-    c1.download_button("Download .md", templates.plain(saved["content"]), file_name=f"{s['name']} brief.md", mime="text/markdown",
-                       icon=":material/download:")
+    pdf_bytes = memo_to_pdf(templates.plain(saved["content"]), s["name"])
+    c1.download_button("Download PDF", pdf_bytes, file_name=f"{s['name']} memo.pdf", mime="application/pdf",
+                       icon=":material/picture_as_pdf:")
     with c2.popover("Rebuild", icon=":material/refresh:"):
         st.write("Both options replace the current text, including your edits.")
         if st.button("Quick draft (free)", key=f"regen_{sid}"):
